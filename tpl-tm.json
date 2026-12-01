@@ -1621,5 +1621,7 @@
   "Glob patterns for files where {0} Tab will not suggest": "{0} Tab önerilerinin yapılmayacağı dosyalar için glob desenleri",
   "{0} Default": "{0} Varsayılanı",
   "Apply .cursorignore files to all subdirectories. Changing this setting requires restarting {0}.": ".cursorignore dosyalarını tüm alt dizinlere uygula. Bu ayarın değiştirilmesi {0} uygulamasının yeniden başlatılmasını gerektirir.",
-  "No {0}-managed worktrees on this machine.": "Bu makinede {0} tarafından yönetilen çalışma ağacı yok."
+  "No {0}-managed worktrees on this machine.": "Bu makinede {0} tarafından yönetilen çalışma ağacı yok.",
+  "Apply .cursorignore files to all subdirectories{0}. Changing this setting requires restarting {1}.": ".cursorignore dosyalarını tüm alt dizinlere uygula{0}. Bu ayarın değiştirilmesi {1} uygulamasının yeniden başlatılmasını gerektirir.",
+  "Use with caution. Skip symlinks during .cursorignore file discovery. Enable only when all .cursorignore files are reachable without symlinks{0}. Changing this setting requires restarting {1}.": "Dikkatli kullanın. .cursorignore dosyaları aranırken sembolik bağlantıları atlayın. Yalnızca tüm .cursorignore dosyalarına sembolik bağlantı olmadan erişilebiliyorsa etkinleştirin{0}. Bu ayarın değiştirilmesi {1} uygulamasının yeniden başlatılmasını gerektirir."
 }
