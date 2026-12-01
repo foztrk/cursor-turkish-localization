@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Gec olusturulan IDE menulerinde kalan son Ingilizce etiketler."""
-import io, os
+import io, os, re
 
 FILES = ['workbench.desktop.main.js', 'workbench.glass.main.js']
 MARKER = 'CURSOR_TR_MENU_GAPS_V1'
@@ -1211,6 +1211,8 @@ OVERLAY = r'''
     ,["Plugins in Customize", "Özelleştir'deki Eklentiler"]
     ,["Open Plugins in Customize", "Özelleştir'de Eklentileri Aç"]
     ,["Add to Cursor", "Cursor'a Ekle"]
+    ,["Build", "Derle"]
+    ,["Zoom", "Yakınlaştırma"]
   ]);
   const attrs = ["aria-label", "title", "placeholder", "data-placeholder", "aria-placeholder"];
   const modelTooltipReplacements = [
@@ -1231,8 +1233,6 @@ OVERLAY = r'''
     ["Enter a URL above, or instruct the Agent to navigate and use the browser", "Yukarıya bir URL girin veya Ajan'a gezinmesini ve tarayıcıyı kullanmasını söyleyin"],
     ["Build Locally", "Yerel Olarak Derle"],
     ["Parallel Build", "Paralel Derle"],
-    ["Build", "Derle"],
-    ["Zoom", "Yakınlaştırma"],
     ["Reset zoom", "Yakınlaştırmayı Sıfırla"],
     ["Coding model from Moonshot AI for long-horizon software engineering", "Uzun süreli yazılım mühendisliği için Moonshot AI kodlama modeli"],
     ["A smaller, faster GPT-5.4 model. Great for simpler coding tasks.", "Daha küçük ve hızlı bir GPT-5.4 modeli. Daha basit kodlama görevleri için idealdir."],
@@ -2382,7 +2382,12 @@ if __name__ == '__main__':
 
             # Ekranda gorulen yeni beceri ipucu eski "Use /create-skill" kalibiyla
             # baslamiyor; hem tamamen Ingilizce hem de kismen cevrilmis bicimini yakala.
-            if 'Agent skills help you customize Cursor for your workflows' not in core_suffix:
+            core_suffix = re.sub(
+                r'(?:[ \t]*if \(!translated && /\^\(\?:Agent\|Ajan\) skills help you customize Cursor for your workflows/i\.test\(key\)\) translated = "Ajan becerileri Cursor\\\'u iş akışlarınıza göre özelleştirmenize yardımcı olur — başlamak için /create-skill kullanın";\r?\n){2,}',
+                '    if (!translated && /^(?:Agent|Ajan) skills help you customize Cursor for your workflows/i.test(key)) translated = "Ajan becerileri Cursor\\\'u iş akışlarınıza göre özelleştirmenize yardımcı olur — başlamak için /create-skill kullanın";\n',
+                core_suffix,
+            )
+            if 'skills help you customize Cursor for your workflows' not in core_suffix:
                 core_suffix = core_suffix.replace(
                     'let translated = translations.get(key);',
                     'let translated = translations.get(key);\n    if (!translated && /^(?:Agent|Ajan) skills help you customize Cursor for your workflows/i.test(key)) translated = "Ajan becerileri Cursor\\\'u iş akışlarınıza göre özelleştirmenize yardımcı olur — başlamak için /create-skill kullanın";'

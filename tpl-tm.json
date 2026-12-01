@@ -1610,5 +1610,16 @@
   "{0} The chat now targets its repository instead, so send again to start there.": "{0} Sohbet artık kendi deposunu hedefliyor, bu nedenle orada başlatmak için tekrar gönderin.",
   "Waiting up to {0} for shell": "Kabuk için en fazla {0} bekleniyor",
   "{0}, switch branch": "{0}, dal değiştir",
-  "Select {0}": "{0} Seç"
+  "Select {0}": "{0} Seç",
+  "Show {0} in system tray": "{0} uygulamasını sistem tepsisinde göster",
+  "Your codebase, prompts, edits and other usage data will be stored and trained on by {0} to improve the product.": "Kod tabanınız, istemleriniz, düzenlemeleriniz ve diğer kullanım verileriniz ürünü geliştirmek amacıyla {0} tarafından saklanacak ve eğitimde kullanılacaktır.",
+  "Control local agents on this computer from the {0} iOS app.": "Bu bilgisayardaki yerel ajanları {0} iOS uygulamasından kontrol edin.",
+  "Maximum number of {0}-managed worktrees to retain across all workspaces. Older worktrees are removed first.": "Tüm çalışma alanlarında saklanacak en fazla {0} yönetimli çalışma ağacı sayısı. Daha eski çalışma ağaçları önce kaldırılır.",
+  "Maximum total size in GB across all {0}-managed worktrees. Set to 0 to disable the size limit.": "Tüm {0} yönetimli çalışma ağaçlarının GB cinsinden en fazla toplam boyutu. Boyut sınırını devre dışı bırakmak için 0 girin.",
+  "These domains must be accessible for {0} to function. Add them to your firewall or proxy allowlist.": "{0} uygulamasının çalışabilmesi için bu alan adlarına erişilebilmelidir. Bunları güvenlik duvarı veya proxy izin listenize ekleyin.",
+  "Check network connectivity to all {0} services": "Tüm {0} hizmetlerine ağ bağlantısını kontrol edin",
+  "Glob patterns for files where {0} Tab will not suggest": "{0} Tab önerilerinin yapılmayacağı dosyalar için glob desenleri",
+  "{0} Default": "{0} Varsayılanı",
+  "Apply .cursorignore files to all subdirectories. Changing this setting requires restarting {0}.": ".cursorignore dosyalarını tüm alt dizinlere uygula. Bu ayarın değiştirilmesi {0} uygulamasının yeniden başlatılmasını gerektirir.",
+  "No {0}-managed worktrees on this machine.": "Bu makinede {0} tarafından yönetilen çalışma ağacı yok."
 }

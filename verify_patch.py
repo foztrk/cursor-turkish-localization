@@ -154,6 +154,7 @@ def main():
         'bu çabayla başlar',
         'is ready \\u2014 click to restart',
         'will apply on quit \\u2014 click to restart now',
+        'Grok Derle',
     ]
     for fb in forbidden_glass:
         if fb in glass_code:
