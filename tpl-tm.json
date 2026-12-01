@@ -1605,5 +1605,10 @@
   "Restarting {0} to switch to the beta Agents Window": "Beta Ajanlar Penceresine geçmek için {0} yeniden başlatılıyor",
   "Restarting {0} to switch to the built-in Agents Window": "Yerleşik Ajanlar Penceresine geçmek için {0} yeniden başlatılıyor",
   "Restart {0} to switch to the beta Agents Window": "Beta Ajanlar Penceresine geçmek için {0} uygulamasını yeniden başlatın",
-  "Restart {0} to switch to the built-in Agents Window": "Yerleşik Ajanlar Penceresine geçmek için {0} uygulamasını yeniden başlatın"
+  "Restart {0} to switch to the built-in Agents Window": "Yerleşik Ajanlar Penceresine geçmek için {0} uygulamasını yeniden başlatın",
+  "{0} Pick another environment and send again.": "{0} Başka bir ortam seçip tekrar gönderin.",
+  "{0} The chat now targets its repository instead, so send again to start there.": "{0} Sohbet artık kendi deposunu hedefliyor, bu nedenle orada başlatmak için tekrar gönderin.",
+  "Waiting up to {0} for shell": "Kabuk için en fazla {0} bekleniyor",
+  "{0}, switch branch": "{0}, dal değiştir",
+  "Select {0}": "{0} Seç"
 }

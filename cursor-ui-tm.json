@@ -4446,5 +4446,13 @@
   "Couldn't continue from the last saved message. Try again.": "Son kaydedilen mesajdan devam edilemedi. Tekrar deneyin.",
   "Continue from this version": "Bu sürümden devam et",
   "Chat continued in two places": "Sohbet iki yerde devam ettirildi",
-  "Chat has newer messages elsewhere": "Sohbette başka bir yerde daha yeni mesajlar var"
+  "Chat has newer messages elsewhere": "Sohbette başka bir yerde daha yeni mesajlar var",
+  "Environment unavailable": "Ortam kullanılamıyor",
+  "Testers only: shows the Grok Build card again and opens its flow.": "Yalnızca test edenler için: Grok Build kartını yeniden gösterir ve akışını açar.",
+  "Chat has messages that cannot be migrated": "Sohbette taşınamayan mesajlar var",
+  "This chat has messages here that the local agent service does not have, and part of their saved history is missing, so they cannot be migrated to it. Nothing was changed. Start a new chat to continue.": "Bu sohbette, yerel ajan hizmetinde bulunmayan mesajlar var ve kayıtlı geçmişlerinin bir kısmı eksik olduğundan buraya taşınamıyor. Hiçbir değişiklik yapılmadı. Devam etmek için yeni bir sohbet başlatın.",
+  "Your account can no longer use this cloud environment. It may belong to a team you left.": "Hesabınız artık bu bulut ortamını kullanamıyor. Ayrıldığınız bir ekibe ait olabilir.",
+  "Explored": "Keşfetti",
+  "Uncommitted": "İşlenmemiş",
+  "available tools": "kullanılabilir araçlar"
 }

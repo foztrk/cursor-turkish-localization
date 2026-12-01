@@ -557,6 +557,7 @@ PROTECTED_PROP_LOGIC_PAIRS = {
     ('icon', 'ForegroundBright'),
     ('assign', 'Chat continued in two places'),
     ('assign', 'Chat has newer messages elsewhere'),
+    ('assign', 'Chat has messages that cannot be migrated'),
 }
 
 _UI_PROP_NAMES_PAT = (
@@ -881,6 +882,12 @@ LINGUI_DIRECT_REPS = [
      '"Update to {version} is ready \\u2014 click to restart":[[`version`],` sürümüne güncelleme hazır — yeniden başlatmak için tıklayın`]'),
     ('"Allow \\u201C{deviceName}\\u201D?":[`Allow \\u201C`,[`deviceName`],`\\u201D?`]',
      '"Allow \\u201C{deviceName}\\u201D?":[`“`,[`deviceName`],`” cihazına izin verilsin mi?`]'),
+    ('"Expand line {first}":[`Expand line `,[`first`]]',
+     '"Expand line {first}":[`Satır `,[`first`],` genişlet`]'),
+    ('"Expand lines {first} to {last}":[`Expand lines `,[`first`],` to `,[`last`]]',
+     '"Expand lines {first} to {last}":[`Satır `,[`first`],` - `,[`last`],` genişlet`]'),
+    ('"{displayed}, switch branch":[[`displayed`],`, switch branch`]',
+     '"{displayed}, switch branch":[[`displayed`],`, dal değiştir`]'),
 ]
 
 

@@ -222,25 +222,27 @@ def main():
     if not mg_files:
         fail(errors, "Canli Molten messages.gen-*.js bulunamadi")
     else:
-        mg_txt = io.open(mg_files[0], encoding="utf-8", errors="ignore").read()
-        for mrq in [
-            "/* CURSOR_TR_LINGUI_V1 */",
-            '"Worker Model","Çalışan Modeli"',
-            '"Copy Relative Path","Göreli Yolu Kopyala"',
-            '"Diff View","Fark Görünümü"',
-            '"Line Numbers","Satır Numaraları"',
-            '"Discard Changes","Değişiklikleri Geri Al"',
-            '"Disconnect from this computer","Bu bilgisayarla bağlantıyı kes"',
-            '"Disconnect from all computers","Tüm bilgisayarlarla bağlantıyı kes"',
-            '"Add or search model","Model ekle veya ara"',
-            '"More Actions","Diğer Eylemler"',
-            "Son kullanım: ",
-            "sürümüne güncelleme hazır",
-        ]:
-            if mrq not in mg_txt:
-                fail(errors, f"Canli Molten Lingui katalogunda kalip yok: {mrq}")
-            else:
-                ok(f"Canli Molten Lingui dogrulandi: {mrq}")
+        for mg_p in mg_files:
+            mg_txt = io.open(mg_p, encoding="utf-8", errors="ignore").read()
+            mg_name = os.path.basename(mg_p)
+            for mrq in [
+                "/* CURSOR_TR_LINGUI_V1 */",
+                '"Worker Model","Çalışan Modeli"',
+                '"Copy Relative Path","Göreli Yolu Kopyala"',
+                '"Diff View","Fark Görünümü"',
+                '"Line Numbers","Satır Numaraları"',
+                '"Discard Changes","Değişiklikleri Geri Al"',
+                '"Disconnect from this computer","Bu bilgisayarla bağlantıyı kes"',
+                '"Disconnect from all computers","Tüm bilgisayarlarla bağlantıyı kes"',
+                '"Add or search model","Model ekle veya ara"',
+                '"More Actions","Diğer Eylemler"',
+                "Son kullanım: ",
+                "sürümüne güncelleme hazır",
+            ]:
+                if mrq not in mg_txt:
+                    fail(errors, f"Canli Molten Lingui ({mg_name}) katalogunda kalip yok: {mrq}")
+            if not any(e.startswith(f"Canli Molten Lingui ({mg_name})") for e in errors):
+                ok(f"Canli Molten Lingui dogrulandi: {mg_name}")
 
     print("\n" + "=" * 60)
     if errors:
