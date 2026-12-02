@@ -1623,5 +1623,13 @@
   "Apply .cursorignore files to all subdirectories. Changing this setting requires restarting {0}.": ".cursorignore dosyalarını tüm alt dizinlere uygula. Bu ayarın değiştirilmesi {0} uygulamasının yeniden başlatılmasını gerektirir.",
   "No {0}-managed worktrees on this machine.": "Bu makinede {0} tarafından yönetilen çalışma ağacı yok.",
   "Apply .cursorignore files to all subdirectories{0}. Changing this setting requires restarting {1}.": ".cursorignore dosyalarını tüm alt dizinlere uygula{0}. Bu ayarın değiştirilmesi {1} uygulamasının yeniden başlatılmasını gerektirir.",
-  "Use with caution. Skip symlinks during .cursorignore file discovery. Enable only when all .cursorignore files are reachable without symlinks{0}. Changing this setting requires restarting {1}.": "Dikkatli kullanın. .cursorignore dosyaları aranırken sembolik bağlantıları atlayın. Yalnızca tüm .cursorignore dosyalarına sembolik bağlantı olmadan erişilebiliyorsa etkinleştirin{0}. Bu ayarın değiştirilmesi {1} uygulamasının yeniden başlatılmasını gerektirir."
+  "Use with caution. Skip symlinks during .cursorignore file discovery. Enable only when all .cursorignore files are reachable without symlinks{0}. Changing this setting requires restarting {1}.": "Dikkatli kullanın. .cursorignore dosyaları aranırken sembolik bağlantıları atlayın. Yalnızca tüm .cursorignore dosyalarına sembolik bağlantı olmadan erişilebiliyorsa etkinleştirin{0}. Bu ayarın değiştirilmesi {1} uygulamasının yeniden başlatılmasını gerektirir.",
+  "Scale of the whole {0} window, the same as Zoom In and Zoom Out": "Yakınlaştır ve Uzaklaştır ile aynı şekilde tüm {0} penceresinin ölçeği",
+  "Font size for the {0} user interface": "{0} kullanıcı arayüzünün yazı tipi boyutu",
+  "Accept the next word of a suggestion via {0}": "Önerinin sonraki sözcüğünü {0} ile kabul edin",
+  "Automatically import necessary modules for {0}": "{0} için gerekli modülleri otomatik içe aktarın",
+  "How many lines, 1 to {0}.": "Kaç satır (1 - {0}).",
+  "You'll be logged out of your {0} account on this device.": "Bu cihazdaki {0} hesabınızdan çıkış yapılacak.",
+  "{0} will start tracking pull request branch \"{1}\" for this agent. The PR itself is not affected on GitHub.": "{0}, bu ajan için \"{1}\" çekme isteği dalını izlemeye başlayacak. GitHub üzerindeki PR etkilenmez.",
+  "Source: {0}": "Kaynak: {0}"
 }

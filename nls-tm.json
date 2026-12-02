@@ -2794,5 +2794,6 @@
   "{0} didn't load {1} on the remote host because their files don't match {0}'s signature. Reinstall them on the remote host to restore verified copies.": "{0}, dosyaları {0} imzasıyla eşleşmediği için uzak ana bilgisayarda {1} uzantısını yüklemedi. Doğrulanmış kopyaları geri yüklemek için uzak ana bilgisayarda bunları yeniden yükleyin.",
   "{0} didn't load {1} on the remote host because your custom extension marketplace doesn't serve signed {0} extensions. Clear {2} in Settings and restart {0}.": "{0}, özel uzantı pazarınız imzalı {0} uzantıları sunmadığı için uzak ana bilgisayarda {1} uzantısını yüklemedi. Ayarlar'da {2} değerini temizleyip {0} uygulamasını yeniden başlatın.",
   "{0} didn't load {1} on the remote host because your organization's custom extension marketplace doesn't serve signed {0} extensions. Contact your IT administrator to allow signed {0} extensions.": "{0}, kuruluşunuzun özel uzantı pazarı imzalı {0} uzantıları sunmadığı için uzak ana bilgisayarda {1} uzantısını yüklemedi. İmzalı {0} uzantılarına izin vermesi için BT yöneticinizle iletişime geçin.",
-  "{0}, and {1} more": "{0} ve {1} diğer"
+  "{0}, and {1} more": "{0} ve {1} diğer",
+  "The remote extension host could not start or stay connected after 3 attempts within the last 5 minutes.": "Uzak uzantı ana bilgisayarı son 5 dakika içinde 3 denemeden sonra başlatılamadı veya bağlantısı kesildi."
 }

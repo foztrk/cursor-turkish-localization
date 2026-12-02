@@ -141,6 +141,7 @@
   "Connection: Simulate Permanent Disconnect",
   "Consensus",
   "ContextMenu.{0} must be used within ContextMenu",
+  "Controlled exec run rejected unexpectedly",
   "Cosmo",
   "Could not create cell with attrs {0}",
   "Crash Now",
