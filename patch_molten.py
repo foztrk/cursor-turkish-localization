@@ -19,8 +19,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 MOLTEN_REPLACEMENTS = [
     # Görsel Geri Bildirim Kuralları (14.11.2026)
-    ('`Coordinator effort`', '`Koordinatör Düşünme Düzeyi`'),
-    ('var ed=`Coordinator effort`', 'var ed=`Koordinatör Düşünme Düzeyi`'),
+    ('`Coordinator effort`', '`Composer Düşünme Düzeyi`'),
+    ('var ed=`Coordinator effort`', 'var ed=`Composer Düşünme Düzeyi`'),
     ('`Cursor Marketplace`', '`Cursor Pazarı`'),
     ('nd=[{value:`low`,label:`Low`},{value:`medium`,label:`Medium`},{value:`high`,label:`High`}]', 'nd=[{value:`low`,label:`Düşük`},{value:`medium`,label:`Orta`},{value:`high`,label:`Yüksek`}]'),
     ('`Workers`', '`Çalışanlar`'),
