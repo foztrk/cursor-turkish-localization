@@ -208,7 +208,7 @@ def main():
     )
     for rq in [
         '`Özel Model Ekle`',
-        '`Telefonunuzdan yerel ajanları kontrol edin`',
+        '`Uzaktan Denetim ayarları kullanılamıyor`',
         '`Eklentiler Ekle`',
         'done:`Mesaj Gönderen:`',
         '`İzin Verme`',

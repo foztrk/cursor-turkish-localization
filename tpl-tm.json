@@ -1631,5 +1631,8 @@
   "How many lines, 1 to {0}.": "Kaç satır (1 - {0}).",
   "You'll be logged out of your {0} account on this device.": "Bu cihazdaki {0} hesabınızdan çıkış yapılacak.",
   "{0} will start tracking pull request branch \"{1}\" for this agent. The PR itself is not affected on GitHub.": "{0}, bu ajan için \"{1}\" çekme isteği dalını izlemeye başlayacak. GitHub üzerindeki PR etkilenmez.",
-  "Source: {0}": "Kaynak: {0}"
+  "Source: {0}": "Kaynak: {0}",
+  "With your {0} Pro subscription, you do not need to use your own Google key!": "{0} Pro aboneliğinizle kendi Google anahtarınızı kullanmanıza gerek yoktur!",
+  "{0} Enterprise teams can configure IAM roles to access Bedrock without any Access Keys.": "{0} Kurumsal ekipleri, hiçbir Erişim Anahtarı olmadan Bedrock'a erişmek için IAM rolleri yapılandırabilir.",
+  "Used by {0} {1}": "{0} {1} tarafından kullanılıyor"
 }

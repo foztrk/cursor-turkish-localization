@@ -558,6 +558,8 @@ PROTECTED_PROP_LOGIC_PAIRS = {
     ('assign', 'Chat continued in two places'),
     ('assign', 'Chat has newer messages elsewhere'),
     ('assign', 'Chat has messages that cannot be migrated'),
+    ('assign', 'Chat is running another turn'),
+    ('assign', 'Only a root session can own a fork or side chat'),
 }
 
 _UI_PROP_NAMES_PAT = (
@@ -864,7 +866,7 @@ def _load_backtick_prop_maps():
 
 
 LOCALE_BUNDLE_RE = re.compile(
-    r'^(?:de|es|fr|ja|ko|pt|zh-CN|zh-TW|it|ru|pl|cs|nl)\.gen-.*\.js$'
+    r'^(?:de|es|fr|ja|ko|pt|pt-PT|sv|zh-CN|zh-TW|it|ru|pl|cs|nl)\.gen-.*\.js$'
 )
 LINGUI_MARKER = '/* CURSOR_TR_LINGUI_V1 */'
 LINGUI_END_MARKER = '/* END_CURSOR_TR_LINGUI_V1 */'
