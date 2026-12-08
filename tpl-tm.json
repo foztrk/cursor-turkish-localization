@@ -1634,5 +1634,12 @@
   "Source: {0}": "Kaynak: {0}",
   "With your {0} Pro subscription, you do not need to use your own Google key!": "{0} Pro aboneliğinizle kendi Google anahtarınızı kullanmanıza gerek yoktur!",
   "{0} Enterprise teams can configure IAM roles to access Bedrock without any Access Keys.": "{0} Kurumsal ekipleri, hiçbir Erişim Anahtarı olmadan Bedrock'a erişmek için IAM rolleri yapılandırabilir.",
-  "Used by {0} {1}": "{0} {1} tarafından kullanılıyor"
+  "Used by {0} {1}": "{0} {1} tarafından kullanılıyor",
+  "{0}h {1}m {2}s ago": "{0}sa {1}dk {2}sn önce",
+  "{0}m {1}s ago": "{0}dk {1}sn önce",
+  "Updated {0} ago": "{0} önce güncellendi",
+  "Last checked {0}d ago": "Son kontrol: {0}g önce",
+  "Last checked {0}h ago": "Son kontrol: {0}sa önce",
+  "Last checked {0}m ago": "Son kontrol: {0}dk önce",
+  "Context {0}%": "Bağlam %{0}"
 }

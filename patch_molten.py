@@ -459,6 +459,14 @@ MOLTEN_REPLACEMENTS = [
     ('label:`Güncelleştirme Yükleniyor…`,enabled:!1', 'label:`Installing Update...`,enabled:!1'),
     ('e.downloaded===!0?`Güncellemeyi &&Yükle`:`Güncellemek için &&Yeniden Başlat`', 'e.downloaded===!0?`Install &&Update`:`Restart to &&Update`'),
     ('let n=G[t.label];', 'let n=G[t.label]??{id:t.label};'),
+
+    # === Molten Sohbet Turu Eylemleri & Çalışma Grubu (startup-packages) ===
+    ('workedFor:e=>`Worked for ${e}`,reply:`Reply`', 'workedFor:e=>`${e} boyunca çalıştı`,reply:`Yanıtla`'),
+    ('thumbsUp:`Thumbs up`,thumbsDown:`Thumbs down`', 'thumbsUp:`Beğen`,thumbsDown:`Beğenme`'),
+    ('copiedExclaim:`Copied!`', 'copiedExclaim:`Kopyalandı!`'),
+    ('forkingChat:`Forking chat`', 'forkingChat:`Sohbet çatallanıyor`'),
+    ('workGroup:{working:`Working`,worked:`Worked`,initializedProject:`Initialized project`', 'workGroup:{working:`Çalışıyor`,worked:`Çalıştı`,initializedProject:`Proje başlatıldı`'),
+    ('forDuration:e=>`for ${e}`', 'forDuration:e=>`${e} boyunca`'),
 ]
 
 
@@ -528,6 +536,21 @@ MOLTEN_REGEX_REPS = [
     # Çalışan Modeli Özeti: children:[`New workers use `,v,w]
     (re.compile(r'children:\[`New workers use `,([^\]\[]+)\]'),
      r'children:[`Yeni çalışanlar `,\1,` kullanır`]'),
+    # Kısa süre formatlayıcı TB(e) (startup-packages)
+    (re.compile(r'if\(([a-zA-Z0-9_$]+)<1e3\)return`1s`;if\(([a-zA-Z0-9_$]+)<60\)return`\$\{\2\}s`;if\(\2>=3600\)\{let ([a-zA-Z0-9_$]+)=Math\.floor\(\2/3600\),([a-zA-Z0-9_$]+)=Math\.floor\(\2%3600/60\);return \4>0\?`\$\{\3\}h \$\{\4\}m`:`\$\{\3\}h`\}let ([a-zA-Z0-9_$]+)=Math\.floor\(\2/60\),([a-zA-Z0-9_$]+)=\2%60;return \6>0\?`\$\{\5\}m \$\{\6\}s`:`\$\{\5\}m`'),
+     r'if(\1<1e3)return`1sn`;if(\2<60)return`${\2}sn`;if(\2>=3600){let \3=Math.floor(\2/3600),\4=Math.floor(\2%3600/60);return \4>0?`${\3}sa ${\4}dk`:`${\3}sa`}let \5=Math.floor(\2/60),\6=\2%60;return \6>0?`${\5}dk ${\6}sn`:`${\5}dk`'),
+    # Model parametresi özet etiketi aZ(...) (startup-shared: High/Medium/No Thinking/Fast)
+    (re.compile(r'return ([a-zA-Z0-9_$]+)\?\.displayName!==void 0&&\1\.displayName\.trim\(\)!==``\?\1\.displayName:([a-zA-Z0-9_$]+)===`true`\?([a-zA-Z0-9_$]+)\.name:\2\b(?!;)'),
+     r'let __trM={Context:`Bağlam`,Effort:`Düşünme Düzeyi`,Fast:`Hızlı`,Reasoning:`Muhakeme`,Speed:`Hız`,"No Thinking":`Düşünme Yok`,None:`Yok`,Minimal:`En Az`,Low:`Düşük`,Medium:`Orta`,High:`Yüksek`,"Extra High":`Çok Yüksek`,Max:`Maks`,Default:`Varsayılan`,Standard:`Standart`},__trV=\1?.displayName!==void 0&&\1.displayName.trim()!==``?\1.displayName:\2===`true`?\3.name:\2;return __trM[__trV]??__trV'),
+    # ModelPicker parametre ad/değer ve trigger/liste düşünme düzeyi çevirisi (ModelPicker)
+    (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{let ([a-zA-Z0-9_$]+)=\[\];for\(let ([a-zA-Z0-9_$]+) of \2\)\{let ([a-zA-Z0-9_$]+)=\5\.parameterType\?\.booleanParameter;if\(\6!==void 0\)\{let ([a-zA-Z0-9_$]+)=\6\.values!==void 0&&\6\.values\.length>0\?\6\.values:\[\{value:`true`\},\{value:`false`\}\];\4\.push\(\{kind:`boolean`,id:\5\.id,name:\5\.name,markdownTooltip:\5\.markdownTooltip,values:\7\.map\([a-zA-Z0-9_$]+=>\(\{value:[a-zA-Z0-9_$]+\.value,displayName:[a-zA-Z0-9_$]+\.displayName\?\?\([a-zA-Z0-9_$]+\.value===`true`\?\3\.on:\3\.off\),blockedByAdminAllowlist:[a-zA-Z0-9_$]+\.blockedByAdminAllowlist\}\)\)\}\);continue\}let ([a-zA-Z0-9_$]+)=\5\.parameterType\?\.enumParameter;\8!==void 0&&\4\.push\(\{kind:`enum`,id:\5\.id,name:\5\.name,markdownTooltip:\5\.markdownTooltip,values:\8\.values\.map\([a-zA-Z0-9_$]+=>\(\{value:[a-zA-Z0-9_$]+\.value,displayName:[a-zA-Z0-9_$]+\.displayName\?\?[a-zA-Z0-9_$]+\.value,markdownTooltip:[a-zA-Z0-9_$]+\.markdownTooltip,modelPickerBadges:[a-zA-Z0-9_$]+\.modelPickerBadges,blockedByAdminAllowlist:[a-zA-Z0-9_$]+\.blockedByAdminAllowlist\}\)\)\}\)\}return \4\}'),
+     r'const __trP=s=>{if(typeof s!=="string")return s;const m={Context:`Bağlam`,Effort:`Düşünme Düzeyi`,Fast:`Hızlı`,Reasoning:`Muhakeme`,Speed:`Hız`,"No Thinking":`Düşünme Yok`,None:`Yok`,Minimal:`En Az`,Low:`Düşük`,Medium:`Orta`,High:`Yüksek`,"Extra High":`Çok Yüksek`,Max:`Maks`,Default:`Varsayılan`,Standard:`Standart`,Auto:`Otomatik`};if(m[s])return m[s];return s.replace(/ (No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard)$/,(_,k)=>m[k]?" "+m[k]:_)};function \1(\2,\3){let \4=[];for(let \5 of \2){let \6=\5.parameterType?.booleanParameter;if(\6!==void 0){let \7=\6.values!==void 0&&\6.values.length>0?\6.values:[{value:`true`},{value:`false`}];\4.push({kind:`boolean`,id:\5.id,name:__trP(\5.name),markdownTooltip:\5.markdownTooltip,values:\7.map(_v=>({value:_v.value,displayName:__trP(_v.displayName??(_v.value===`true`?\3.on:\3.off)),blockedByAdminAllowlist:_v.blockedByAdminAllowlist}))});continue}let \8=\5.parameterType?.enumParameter;\8!==void 0&&\4.push({kind:`enum`,id:\5.id,name:__trP(\5.name),markdownTooltip:\5.markdownTooltip,values:\8.values.map(_v=>({value:_v.value,displayName:__trP(_v.displayName??_v.value),markdownTooltip:_v.markdownTooltip,modelPickerBadges:_v.modelPickerBadges,blockedByAdminAllowlist:_v.blockedByAdminAllowlist}))})}return \4}'),
+    (re.compile(r'stylexStyles:([a-zA-Z0-9_$]+),children:([a-zA-Z0-9_$]+)\}\),t\[2\]=\2'),
+     r'stylexStyles:\1,children:__trP(\2)}),t[2]=\2'),
+    (re.compile(r'stylexStyles:([a-zA-Z0-9_$]+),children:([a-zA-Z0-9_$]+)\}\),([a-zA-Z0-9_$]+)\[2\]=\2,\3\[3\]=\1,\3\[4\]=([a-zA-Z0-9_$]+)\):\4=\3\[4\],\4\}\),([a-zA-Z0-9_$]+)=\(0,([a-zA-Z0-9_$]+)\.memo\)\(function\b'),
+     r'stylexStyles:\1,children:__trP(\2)}),\3[2]=\2,\3[3]=\1,\3[4]=\4):\4=\3[4],\4}),\5=(0,\6.memo)(function'),
+    (re.compile(r'stylexStyles:([a-zA-Z0-9_$]+)\.nameMarkdown,children:([a-zA-Z0-9_$]+)\.displayName\}'),
+     r'stylexStyles:\1.nameMarkdown,children:__trP(\2.displayName)}'),
 ]
 
 
@@ -910,10 +933,152 @@ LINGUI_DIRECT_REPS = [
      '"Expand lines {first} to {last}":[`Satır `,[`first`],` - `,[`last`],` genişlet`]'),
     ('"{displayed}, switch branch":[[`displayed`],`, switch branch`]',
      '"{displayed}, switch branch":[[`displayed`],`, dal değiştir`]'),
+    # === Göreceli zaman & süre birimleri (ekran görüntüsü & sol kenar çubuğu) ===
+    ('"Worked for {duration}":[`Worked for `,[`duration`]]',
+     '"Worked for {duration}":[[`duration`],` boyunca çalıştı`]'),
+    ('"chat.now-how-long-ago":[`now`]',
+     '"chat.now-how-long-ago":[`şimdi`]'),
+    ('"{seconds}s":[[`seconds`],`s`]',
+     '"{seconds}s":[[`seconds`],`sn`]'),
+    ('"{minutes}m":[[`minutes`],`m`]',
+     '"{minutes}m":[[`minutes`],`dk`]'),
+    ('"{hours}h":[[`hours`],`h`]',
+     '"{hours}h":[[`hours`],`sa`]'),
+    ('"{days}d":[[`days`],`d`]',
+     '"{days}d":[[`days`],`g`]'),
+    ('"{hours}h {minutes}m":[[`hours`],`h `,[`minutes`],`m`]',
+     '"{hours}h {minutes}m":[[`hours`],`sa `,[`minutes`],`dk`]'),
+    ('"{minutes}m {seconds}s":[[`minutes`],`m `,[`seconds`],`s`]',
+     '"{minutes}m {seconds}s":[[`minutes`],`dk `,[`seconds`],`sn`]'),
+    ('"{seconds}s ago":[[`seconds`],`s ago`]',
+     '"{seconds}s ago":[[`seconds`],`sn önce`]'),
+    ('"{minutes}m ago":[[`minutes`],`m ago`]',
+     '"{minutes}m ago":[[`minutes`],`dk önce`]'),
+    ('"{hours}h ago":[[`hours`],`h ago`]',
+     '"{hours}h ago":[[`hours`],`sa önce`]'),
+    ('"{days}d ago":[[`days`],`d ago`]',
+     '"{days}d ago":[[`days`],`g önce`]'),
+    ('"{weeks}w ago":[[`weeks`],`w ago`]',
+     '"{weeks}w ago":[[`weeks`],`hf önce`]'),
+    ('"changes-tab.ago-seconds":[[`seconds`],`s ago`]',
+     '"changes-tab.ago-seconds":[[`seconds`],`sn önce`]'),
+    ('"changes-tab.ago-minutes":[[`count`],`m ago`]',
+     '"changes-tab.ago-minutes":[[`count`],`dk önce`]'),
+    ('"changes-tab.ago-hours":[[`count`],`h ago`]',
+     '"changes-tab.ago-hours":[[`count`],`sa önce`]'),
+    ('"changes-tab.ago-days":[[`count`],`d ago`]',
+     '"changes-tab.ago-days":[[`count`],`g önce`]'),
+    ('"changes-tab.ago-months":[[`count`],`mo ago`]',
+     '"changes-tab.ago-months":[[`count`],`ay önce`]'),
+    ('"changes-tab.ago-years":[[`count`],`y ago`]',
+     '"changes-tab.ago-years":[[`count`],`y önce`]'),
+    # === ICU select (This Mac / This Computer) & diğerleri ===
+    ('"{machine, select, mac {This Mac} other {This Computer}}":[[`machine`,`select`,{mac:[`This Mac`],other:[`This Computer`]}]]',
+     '"{machine, select, mac {This Mac} other {This Computer}}":[[`machine`,`select`,{mac:[`Bu Mac`],other:[`Bu Bilgisayar`]}]]'),
+    ('"{machine, select, mac {This Mac} other {This Computer}} (My Machines)":[[`machine`,`select`,{mac:[`This Mac`],other:[`This Computer`]}],` (My Machines)`]',
+     '"{machine, select, mac {This Mac} other {This Computer}} (My Machines)":[[`machine`,`select`,{mac:[`Bu Mac`],other:[`Bu Bilgisayar`]}],` (Makinelerim)`]'),
+    ('"Run on {machine, select, mac {This Mac} other {This Computer}} in {name}":[`Run on `,[`machine`,`select`,{mac:[`This Mac`],other:[`This Computer`]}],` in `,[`name`]]',
+     '"Run on {machine, select, mac {This Mac} other {This Computer}} in {name}":[[`machine`,`select`,{mac:[`Bu Mac`],other:[`Bu Bilgisayar`]}],` üzerinde `,[`name`],` içinde çalıştır`]'),
+    ('"Run on {machine, select, mac {This Mac} other {This Computer}} with {name} only":[`Run on `,[`machine`,`select`,{mac:[`This Mac`],other:[`This Computer`]}],` with `,[`name`],` only`]',
+     '"Run on {machine, select, mac {This Mac} other {This Computer}} with {name} only":[[`machine`,`select`,{mac:[`Bu Mac`],other:[`Bu Bilgisayar`]}],` üzerinde yalnızca `,[`name`],` ile çalıştır`]'),
+    ('"Search {machine, select, mac {This Mac} other {This Computer}}...":[`Search `,[`machine`,`select`,{mac:[`This Mac`],other:[`This Computer`]}],`...`]',
+     '"Search {machine, select, mac {This Mac} other {This Computer}}...":[[`machine`,`select`,{mac:[`Bu Mac`],other:[`Bu Bilgisayar`]}],` içinde ara...`]'),
+    ('"Starting on {machine, select, mac {This Mac} other {This Computer}} (My Machines)":[`Starting on `,[`machine`,`select`,{mac:[`This Mac`],other:[`This Computer`]}],` (My Machines)`]',
+     '"Starting on {machine, select, mac {This Mac} other {This Computer}} (My Machines)":[[`machine`,`select`,{mac:[`Bu Mac`],other:[`Bu Bilgisayar`]}],` (Makinelerim) üzerinde başlatılıyor`]'),
+    ('"4/rD3u":[`<0>Esc</0> to cancel`]',
+     '"4/rD3u":[`<0>Esc</0> ile iptal et`]'),
 ]
 
+_LINGUI_NAMED_PH_RE = re.compile(r'\{([a-zA-Z0-9_]+)\}')
+_LINGUI_PARAM_KEY_RE = re.compile(r'"([^"\n\\]{3,220})":\[')
 
-def patch_lingui_messages(content, unified_dict):
+
+def _find_matching_bracket(text, open_idx):
+    n = len(text)
+    depth = 0
+    i = open_idx
+    in_q = None
+    while i < n:
+        ch = text[i]
+        if in_q:
+            if ch == '\\':
+                i += 2
+                continue
+            if ch == in_q:
+                in_q = None
+        else:
+            if ch in ('`', '"', "'"):
+                in_q = ch
+            elif ch == '[':
+                depth += 1
+            elif ch == ']':
+                depth -= 1
+                if depth == 0:
+                    return i
+        i += 1
+    return -1
+
+
+def _build_lingui_array_from_tpl(tr_tpl, slots):
+    parts = []
+    for seg in re.split(r'(\{\d+\})', tr_tpl):
+        if not seg:
+            continue
+        m_slot = re.match(r'^\{(\d+)\}$', seg)
+        if m_slot:
+            idx = int(m_slot.group(1))
+            if idx >= len(slots):
+                return None
+            parts.append(f'[`{slots[idx]}`]')
+        else:
+            if '$' in seg:
+                return None
+            safe = seg.replace('\\', '\\\\').replace('`', '\\`')
+            parts.append(f'`{safe}`')
+    return '[' + ','.join(parts) + ']' if parts else None
+
+
+def _patch_lingui_param_entries(content, tpl_dict):
+    if not tpl_dict:
+        return content, 0
+    out = []
+    pos = 0
+    mods = 0
+    n = len(content)
+    while pos < n:
+        m = _LINGUI_PARAM_KEY_RE.search(content, pos)
+        if not m:
+            out.append(content[pos:])
+            break
+        key = m.group(1)
+        arr_start = m.end() - 1
+        arr_end = _find_matching_bracket(content, arr_start)
+        if arr_end == -1:
+            out.append(content[pos:])
+            break
+        arr_raw = content[arr_start:arr_end + 1]
+        replaced = None
+        if ('{' in key and ', plural,' not in key and ', select,' not in key
+                and '<0>' not in key and not _TR_CHAR_RE.search(arr_raw)):
+            slots = _LINGUI_NAMED_PH_RE.findall(key)
+            if slots and len(set(slots)) == len(slots):
+                norm = key
+                for idx_s, sn in enumerate(slots):
+                    norm = norm.replace('{' + sn + '}', '{' + str(idx_s) + '}')
+                tr_tpl = tpl_dict.get(norm)
+                if tr_tpl and tr_tpl != norm:
+                    replaced = _build_lingui_array_from_tpl(tr_tpl, slots)
+        if replaced:
+            out.append(content[pos:arr_start])
+            out.append(replaced)
+            mods += 1
+        else:
+            out.append(content[pos:arr_end + 1])
+        pos = arr_end + 1
+    return ''.join(out), mods
+
+
+def patch_lingui_messages(content, unified_dict, tpl_dict=None):
     """Molten messages.gen-*.js Lingui katalogunu Turkcelestirir ve unified_dict enjekte eder."""
     if LINGUI_MARKER in content and LINGUI_END_MARKER in content:
         content = re.sub(
@@ -943,6 +1108,9 @@ def patch_lingui_messages(content, unified_dict):
         return f'"{raw_key}":[`{safe_tr}`]'
 
     content = _LINGUI_STATIC_ENTRY_RE.sub(_repl_entry, content)
+    if tpl_dict:
+        content, p_mods = _patch_lingui_param_entries(content, tpl_dict)
+        mods += p_mods
 
     m_exp = _LINGUI_EXPORT_RE.search(content)
     if m_exp and unified_dict:
@@ -987,7 +1155,7 @@ def patch_molten_dir(molten_dir):
             with io.open(p, "r", encoding="utf-8") as f:
                 content = f.read()
             if fname.startswith("messages.gen-"):
-                content, mods = patch_lingui_messages(content, unified_dict)
+                content, mods = patch_lingui_messages(content, unified_dict, tpl_dict)
                 if mods > 0:
                     with io.open(p, "w", encoding="utf-8", newline="") as f:
                         f.write(content)
