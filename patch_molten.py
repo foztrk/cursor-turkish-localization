@@ -471,6 +471,88 @@ MOLTEN_REPLACEMENTS = [
 ]
 
 
+_AST_MODEL_DESCS = {
+    "2.5x more expensive, but faster speeds.": "2,5 kat daha pahalı, ancak daha yüksek hız sunar.",
+    "2x more expensive, but faster speeds.": "2 kat daha pahalı, ancak daha yüksek hız sunar.",
+    "2x more expensive, but significantly faster speeds.": "2 kat daha pahalı, ancak belirgin biçimde daha yüksek hız sunar.",
+    "6x more expensive, but significantly faster speeds.": "6 kat daha pahalı, ancak belirgin biçimde daha yüksek hız sunar.",
+    "Anthropic's earlier flagship model, great for difficult tasks.": "Anthropic'in önceki amiral gemisi modeli; zorlu görevler için harika.",
+    "Anthropic's large model class, great for difficult agentic tasks.": "Anthropic'in büyük model sınıfı; zorlu ajanlı görevler için harika.",
+    "Anthropic's large model class, great for difficult tasks.": "Anthropic'in büyük model sınıfı; zorlu görevler için harika.",
+    "Anthropic's mid-size model class, great for everyday use.": "Anthropic'in orta ölçekli model sınıfı; günlük kullanım için harika.",
+    "Anthropic's most powerful model, great for difficult tasks.": "Anthropic'in en güçlü modeli; zorlu görevler için harika.",
+    "Anthropic's small, fast model class, great for quick everyday tasks.": "Anthropic'in küçük ve hızlı model sınıfı; hızlı günlük görevler için harika.",
+    "Anthropic's smartest model, great for difficult tasks.": "Anthropic'in en akıllı modeli; zorlu görevler için harika.",
+    "Coding model from Moonshot AI for long-horizon software engineering": "Moonshot AI'dan uzun soluklu yazılım mühendisliği için kodlama modeli",
+    "Complex coding, computer use, and professional work at a fraction of Astra's price.": "Astra fiyatının çok altında karmaşık kodlama, bilgisayar kullanımı ve profesyonel işler.",
+    "Context size the model has available.": "Modelin kullanabileceği bağlam boyutu.",
+    "Context window the model may use.": "Modelin kullanabileceği bağlam penceresi.",
+    "Controls how much reasoning effort the model uses before responding.": "Modelin yanıt vermeden önce ne kadar düşünme düzeyi kullanacağını belirler.",
+    "Does the model use thinking to generate its response? Thinking off is supported at effort Low, Medium and High only; Extra High and Max always think.": "Model yanıt üretirken düşünme kullansın mı? Düşünme kapalı seçeneği yalnızca Düşük, Orta ve Yüksek düzeylerde desteklenir; Çok Yüksek ve Maks her zaman düşünür.",
+    "Does the model use thinking to generate its response?": "Model yanıt üretirken düşünme kullansın mı?",
+    "Earlier Anthropic Fable model, for difficult tasks.": "Zorlu görevler için önceki Anthropic Fable modeli.",
+    "Earlier Anthropic Opus model, for difficult tasks.": "Zorlu görevler için önceki Anthropic Opus modeli.",
+    "Earlier Google Flash model, for fast daily use.": "Hızlı günlük kullanım için önceki Google Flash modeli.",
+    "Earlier OpenAI model, for complex tasks.": "Karmaşık görevler için önceki OpenAI modeli.",
+    "Effort the model uses to generate its response.": "Modelin yanıt üretirken kullandığı düşünme düzeyi.",
+    "Fast, low-cost everyday coding tasks.": "Hızlı ve düşük maliyetli günlük kodlama görevleri.",
+    "Good default for everyday tasks, balanced for quality and speed.": "Günlük görevler için iyi bir varsayılan; kalite ve hız arasında dengeli.",
+    "Balanced quality and speed, recommended for most tasks": "Dengeli kalite ve hız; çoğu görev için önerilir",
+    "Google's flash model, great for daily use.": "Google'ın Flash modeli; günlük kullanım için harika.",
+    "Google's frontier model. Great for complex, multi-step  coding work that benefits from deeper reasoning and a large context window": "Google'ın öncü modeli. Daha derin akıl yürütme ve geniş bağlam penceresi gerektiren karmaşık, çok adımlı kodlama işleri için harika",
+    "Google's frontier model. Great for complex, multi-step coding work that benefits from deeper reasoning and a large context window": "Google'ın öncü modeli. Daha derin akıl yürütme ve geniş bağlam penceresi gerektiren karmaşık, çok adımlı kodlama işleri için harika",
+    "Google's latest Flash model. Fast and cost-efficient for everyday agentic coding.": "Google'ın en yeni Flash modeli. Günlük ajanlı kodlama için hızlı ve uygun maliyetli.",
+    "Google's latest flagship model, great for daily use.": "Google'ın en yeni amiral gemisi modeli; günlük kullanım için harika.",
+    "Google's latest flash model, great for daily use.": "Google'ın en yeni Flash modeli; günlük kullanım için harika.",
+    "Google's most capable model. Great for complex software engineering, long agentic coding tasks, and document-heavy work.": "Google'ın en yetenekli modeli. Karmaşık yazılım mühendisliği, uzun ajanlı kodlama görevleri ve belge yoğun işler için harika.",
+    "Great for daily use.": "Günlük kullanım için harika.",
+    "Meta's flagship model, great for agentic coding.": "Meta'nın amiral gemisi modeli; ajanlı kodlama için harika.",
+    "Older Google Flash model, for fast, low-cost tasks.": "Hızlı ve düşük maliyetli görevler için eski Google Flash modeli.",
+    "Older OpenAI model, for planning, debugging, and coding.": "Planlama, hata ayıklama ve kodlama için eski OpenAI modeli.",
+    "OpenAI's flagship GPT-5.6 model. Strongest agentic coding, biology, and cybersecurity capabilities, with a new max reasoning effort.": "OpenAI'nın amiral gemisi GPT-5.6 modeli. Yeni maks düşünme düzeyiyle en güçlü ajanlı kodlama, biyoloji ve siber güvenlik yetenekleri.",
+    "OpenAI's latest flagship model. Great for complex tasks.": "OpenAI'nın en yeni amiral gemisi modeli. Karmaşık görevler için harika.",
+    "OpenAI's model specifically for coding. Good for ambitious coding tasks.": "OpenAI'nın özellikle kodlama için geliştirdiği model. İddialı kodlama görevleri için uygun.",
+    "OpenAI's most capable model, built for the hardest end-to-end work.": "OpenAI'nın en yetenekli modeli; en zorlu uçtan uca işler için geliştirildi.",
+    "Reasoning effort sent to the provider as reasoning_effort.": "Sağlayıcıya reasoning_effort olarak gönderilen düşünme düzeyi.",
+    "Reasoning effort the model uses to generate its response.": "Modelin yanıt üretirken kullandığı düşünme düzeyi.",
+    "Significantly faster but consumes more usage": "Belirgin biçimde daha hızlıdır ancak daha fazla kullanım tüketir",
+    "SpaceXAI's most powerful model, built for complex coding and knowledge work.": "SpaceXAI'nın en güçlü modeli; karmaşık kodlama ve bilgi işleri için geliştirildi.",
+    "The cost is 2x when the input exceeds 272k tokens.": "Girdi 272k tokeni aştığında maliyet 2 katına çıkar.",
+    "This model has special data retention policies.": "Bu modelin özel veri saklama politikaları vardır.",
+    "Visual reasoning, computer use, and everyday coding at half Sol's price.": "Sol fiyatının yarısına görsel akıl yürütme, bilgisayar kullanımı ve günlük kodlama.",
+}
+
+
+def _build_tr_ast_js(fn_name, arg1, arg2, arg3):
+    dm_json = json.dumps(_AST_MODEL_DESCS, ensure_ascii=False, separators=(',', ':'))
+    return (
+        "function __trAstStr(s){"
+        "if(typeof s!=='string')return s;"
+        "const d={Fast:'Hızlı',High:'Yüksek',Medium:'Orta',Low:'Düşük',Max:'Maks',Minimal:'En Az',Default:'Varsayılan',Standard:'Standart',Auto:'Otomatik','No Thinking':'Düşünme Yok','Extra High':'Çok Yüksek'};"
+        "let t=s.trim();"
+        "if(d[t])return s.replace(t,d[t]);"
+        "if(t==='Learn more')return s.replace('Learn more','Daha fazla bilgi');"
+        "let r=s.replace(/((?:^|\\s)(?:No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard))+$/g,m=>m.replace(/No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard/g,k=>d[k]??k));"
+        "r=r.replace(/\\((Fast|High|Medium|Low|Max|Minimal)\\)$/gi,(_,k)=>'('+(d[k[0].toUpperCase()+k.slice(1).toLowerCase()]??k)+')');"
+        "r=r.replace(/([0-9]+[kKmM]?)[ ]+context window/gi,'$1 bağlam penceresi');"
+        "r=r.replace(/Version:[ ]*(extra high|high|medium|low|minimal|max|none|no thinking)(?:[ ]+(?:reasoning[ ]+)?effort)?/gi,(_,lvl)=>'Sürüm: '+({'extra high':'çok yüksek',high:'yüksek',medium:'orta',low:'düşük',minimal:'en az',max:'maks',none:'yok','no thinking':'düşünme yok'}[lvl.toLowerCase()]??lvl)+' düşünme düzeyi');"
+        "r=r.replace(/Version:[ ]*preview/gi,'Sürüm: önizleme');"
+        "r=r.replace(/^(?:reasoning[ ]+)?effort$/gi,'düşünme düzeyi').replace(/Version:/g,'Sürüm:');"
+        f"const dm={dm_json};"
+        "for(const [k,v] of Object.entries(dm)){if(r.includes(k))r=r.split(k).join(v);}"
+        "r=r.replace(/The same (.+?) model at ([0-9.]+x) the price, using Anthropic's fast mode\\./g,'Anthropic\\'in hızlı modunu kullanarak $2 fiyata aynı $1 modeli.');"
+        "r=r.replace(/The same (.+?) model, using OpenAI's fast priority processing at ([0-9.]+x) the price\\./g,'OpenAI\\'nın hızlı öncelikli işlemini kullanarak $2 fiyata aynı $1 modeli.');"
+        "r=r.replace(/A smaller, faster (.+?) model\\. Great for simpler coding tasks\\./g,'Daha küçük ve daha hızlı bir $1 modeli. Daha basit kodlama görevleri için harika.');"
+        "r=r.replace(/Balanced (.+?) model for everyday work\\./g,'Günlük işler için dengeli $1 modeli.');"
+        "r=r.replace(/Roughly corresponds to (mini|nano) on earlier GPT models\\./g,'Önceki GPT modellerindeki $1 sürümüne kabaca karşılık gelir.');"
+        "r=r.replace(/Fast, affordable (.+?) tier with strong capability at the lowest [^.]*?cost\\./g,'En düşük maliyetle güçlü yetenek sunan hızlı ve uygun fiyatlı $1 katmanı.');"
+        "r=r.replace(/The smallest (.+?) model\\. Optimized for speed and low cost\\./g,'En küçük $1 modeli. Hız ve düşük maliyet için optimize edilmiştir.');"
+        "r=r.replace(/The predecessor to ([^,]+?), built for complex coding and knowledge work\\./g,'Karmaşık kodlama ve bilgi işleri için geliştirilen $1 öncesi model.');"
+        "return r}"
+        f"function {fn_name}({arg1},{arg2},{arg3}){{if(typeof {arg1}=='string')return __trAstStr({arg1});"
+    )
+
+
 MOLTEN_REGEX_REPS = [
     # Mikrofon aygıt etiketleri: "Default - ..." -> "Varsayılan - ...", "Communications - ..." -> "İletişim - ..."
     (re.compile(r'label:([a-zA-Z0-9_$]+)\.label\|\|`Microphone \$\{([a-zA-Z0-9_$]+)\+1\}`'),
@@ -546,9 +628,17 @@ MOLTEN_REGEX_REPS = [
     # ModelPicker parametre ad/değer çevirisi (fn dropdownları; model adı & tooltip ModelPickerMarkdownNodes AST katmanında çevrilir)
     (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{let ([a-zA-Z0-9_$]+)=\[\];for\(let ([a-zA-Z0-9_$]+) of \2\)\{let ([a-zA-Z0-9_$]+)=\5\.parameterType\?\.booleanParameter;if\(\6!==void 0\)\{let ([a-zA-Z0-9_$]+)=\6\.values!==void 0&&\6\.values\.length>0\?\6\.values:\[\{value:`true`\},\{value:`false`\}\];\4\.push\(\{kind:`boolean`,id:\5\.id,name:\5\.name,markdownTooltip:\5\.markdownTooltip,values:\7\.map\([a-zA-Z0-9_$]+=>\(\{value:[a-zA-Z0-9_$]+\.value,displayName:[a-zA-Z0-9_$]+\.displayName\?\?\([a-zA-Z0-9_$]+\.value===`true`\?\3\.on:\3\.off\),blockedByAdminAllowlist:[a-zA-Z0-9_$]+\.blockedByAdminAllowlist\}\)\)\}\);continue\}let ([a-zA-Z0-9_$]+)=\5\.parameterType\?\.enumParameter;\8!==void 0&&\4\.push\(\{kind:`enum`,id:\5\.id,name:\5\.name,markdownTooltip:\5\.markdownTooltip,values:\8\.values\.map\([a-zA-Z0-9_$]+=>\(\{value:[a-zA-Z0-9_$]+\.value,displayName:[a-zA-Z0-9_$]+\.displayName\?\?[a-zA-Z0-9_$]+\.value,markdownTooltip:[a-zA-Z0-9_$]+\.markdownTooltip,modelPickerBadges:[a-zA-Z0-9_$]+\.modelPickerBadges,blockedByAdminAllowlist:[a-zA-Z0-9_$]+\.blockedByAdminAllowlist\}\)\)\}\)\}return \4\}'),
      r'const __trP=s=>{if(typeof s!=="string")return s;const m={Context:`Bağlam`,Effort:`Düşünme Düzeyi`,Fast:`Hızlı`,Reasoning:`Muhakeme`,Speed:`Hız`,"No Thinking":`Düşünme Yok`,None:`Yok`,Minimal:`En Az`,Low:`Düşük`,Medium:`Orta`,High:`Yüksek`,"Extra High":`Çok Yüksek`,Max:`Maks`,Default:`Varsayılan`,Standard:`Standart`,Auto:`Otomatik`};if(m[s])return m[s];return s.replace(/ (No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard)$/,(_,k)=>m[k]?" "+m[k]:_)};function \1(\2,\3){let \4=[];for(let \5 of \2){let \6=\5.parameterType?.booleanParameter;if(\6!==void 0){let \7=\6.values!==void 0&&\6.values.length>0?\6.values:[{value:`true`},{value:`false`}];\4.push({kind:`boolean`,id:\5.id,name:__trP(\5.name),markdownTooltip:\5.markdownTooltip,values:\7.map(_v=>({value:_v.value,displayName:__trP(_v.displayName??(_v.value===`true`?\3.on:\3.off)),blockedByAdminAllowlist:_v.blockedByAdminAllowlist}))});continue}let \8=\5.parameterType?.enumParameter;\8!==void 0&&\4.push({kind:`enum`,id:\5.id,name:__trP(\5.name),markdownTooltip:\5.markdownTooltip,values:\8.values.map(_v=>({value:_v.value,displayName:__trP(_v.displayName??_v.value),markdownTooltip:_v.markdownTooltip,modelPickerBadges:_v.modelPickerBadges,blockedByAdminAllowlist:_v.blockedByAdminAllowlist}))})}return \4}'),
-    # startup-packages k_(e,t): duz stringlerde de once i18n._(t) cevirisini dener (Plan & Usage kartlari vb.)
+    # startup-packages k_(e,t): duz stringlerde ve t.values alanlarinda i18n._(t) cevirisini dener (Plan & Usage kartlari vb.)
     (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{return typeof \3==`string`\?\3:\2\._\(\3\)\}'),
-     r'function \1(\2,\3){if(typeof \3!=`string`)return \2._(\3);let __tr=\2._(\3);return __tr!==\3?__tr:\3}'),
+     lambda m: (
+         f"function {m.group(1)}({m.group(2)},{m.group(3)}){{"
+         f"if(typeof {m.group(3)}==`string`){{let __tr={m.group(2)}._({m.group(3)});return __tr!=={m.group(3)}?__tr:{m.group(3)}}}"
+         f"if({m.group(3)}&&typeof {m.group(3)}==`object`&&{m.group(3)}.values&&typeof {m.group(3)}.values==`object`){{"
+         f"let __nv={{}},__ch=!1;for(let [__k,__v] of Object.entries({m.group(3)}.values)){{"
+         f"if(typeof __v==`string`){{let __tv={m.group(2)}._(__v);if(__tv!==__v){{__nv[__k]=__tv;__ch=!0;continue}}}}"
+         f"__nv[__k]=__v}}if(__ch)return {m.group(2)}._({{...{m.group(3)},values:__nv}})}}"
+         f"return {m.group(2)}._({m.group(3)})}}"
+     )),
     # view-BDLebnzW Ul() ve Pro+ karti: title ve price icin xe(i18n, ...) kullan
     (re.compile(r'=([a-zA-Z0-9_$]+)===null\?([a-zA-Z0-9_$]+):\(0,([a-zA-Z0-9_$]+)\.jsxs\)\(`span`,\{className:`([^`]+)`,children:\[\(0,\3\.jsx\)\(`span`,\{children:\2\}\),'),
      r'=\1===null?xe(c,\2):(0,\3.jsxs)(`span`,{className:`\4`,children:[(0,\3.jsx)(`span`,{children:xe(c,\2)}),'),
@@ -570,7 +660,7 @@ MOLTEN_REGEX_REPS = [
      r'detail:\1===null?(typeof \2?.detail===`string`?({Fast:`Hızlı`,High:`Yüksek`,Medium:`Orta`,Low:`Düşük`,Max:`Maks`,Minimal:`En Az`,Default:`Varsayılan`,Standard:`Standart`,"No Thinking":`Düşünme Yok`,"Extra High":`Çok Yüksek`}[\2.detail]??\2.detail):\2?.detail):void 0,label:\1===null?\2?.label??(0,\3.jsx)(\4,{text:\5}):(0,\3.jsx)(\4,{text:\1})'),
     # ModelPickerMarkdownNodes AST yaprak ceviricisi (trigger + model listesi + tooltip HTML/Markdown AST bozmadan cevirir)
     (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{if\(typeof \2==`string`\)return \2;'),
-     r"function __trAstStr(s){if(typeof s!=='string')return s;const d={Fast:'Hızlı',High:'Yüksek',Medium:'Orta',Low:'Düşük',Max:'Maks',Minimal:'En Az',Default:'Varsayılan',Standard:'Standart',Auto:'Otomatik','No Thinking':'Düşünme Yok','Extra High':'Çok Yüksek'};let t=s.trim();if(d[t])return s.replace(t,d[t]);let r=s.replace(/((?:^|\\s)(?:No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard))+$/g,m=>m.replace(/No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard/g,k=>d[k]??k));r=r.replace(/\\((Fast|High|Medium|Low|Max|Minimal)\\)$/g,(_,k)=>'('+(d[k]??k)+')');r=r.replace(/([0-9]+[kKmM]?)[ ]+context window/gi,'$1 bağlam penceresi');r=r.replace(/Version:[ ]*(extra high|high|medium|low|minimal|no thinking)(?:[ ]+(?:reasoning[ ]+)?effort)?/gi,(_,lvl)=>'Sürüm: '+({'extra high':'çok yüksek',high:'yüksek',medium:'orta',low:'düşük',minimal:'en az','no thinking':'düşünme yok'}[lvl.toLowerCase()]??lvl)+' düşünme düzeyi');r=r.replace(/^(?:reasoning[ ]+)?effort$/gi,'düşünme düzeyi').replace(/Version:/g,'Sürüm:');r=r.replace(/Balanced (.+?) model for everyday work\\./g,'Günlük işler için dengeli $1 modeli.');r=r.replace(/Roughly corresponds to mini on earlier GPT models\\./g,'Önceki GPT modellerindeki mini sürümüne kabaca karşılık gelir.');r=r.replace(/The predecessor to ([^,]+?), built for complex coding and knowledge work\\./g,'Karmaşık kodlama ve bilgi işleri için geliştirilen $1 öncesi model.');return r}function \1(\2,\3,\4){if(typeof \2=='string')return __trAstStr(\2);"),
+     lambda m: _build_tr_ast_js(m.group(1), m.group(2), m.group(3), m.group(4))),
 ]
 
 
