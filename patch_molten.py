@@ -466,7 +466,8 @@ MOLTEN_REPLACEMENTS = [
     ('copiedExclaim:`Copied!`', 'copiedExclaim:`Kopyalandı!`'),
     ('forkingChat:`Forking chat`', 'forkingChat:`Sohbet çatallanıyor`'),
     ('workGroup:{working:`Working`,worked:`Worked`,initializedProject:`Initialized project`', 'workGroup:{working:`Çalışıyor`,worked:`Çalıştı`,initializedProject:`Proje başlatıldı`'),
-    ('forDuration:e=>`for ${e}`', 'forDuration:e=>`${e} boyunca`'),
+    ('forDuration:e=>`${e} boyunca`', 'forDuration:e=>`· ${e}`'),
+    ('forDuration:e=>`for ${e}`', 'forDuration:e=>`· ${e}`'),
 ]
 
 
@@ -551,6 +552,35 @@ MOLTEN_REGEX_REPS = [
      r'stylexStyles:\1,children:__trP(\2)}),\3[2]=\2,\3[3]=\1,\3[4]=\4):\4=\3[4],\4}),\5=(0,\6.memo)(function'),
     (re.compile(r'stylexStyles:([a-zA-Z0-9_$]+)\.nameMarkdown,children:([a-zA-Z0-9_$]+)\.displayName\}'),
      r'stylexStyles:\1.nameMarkdown,children:__trP(\2.displayName)}'),
+    # startup-packages k_(e,t): duz stringlerde de once i18n._(t) cevirisini dener (Plan & Usage kartlari vb.)
+    (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{return typeof \3==`string`\?\3:\2\._\(\3\)\}'),
+     r'function \1(\2,\3){if(typeof \3!=`string`)return \2._(\3);let __tr=\2._(\3);return __tr!==\3?__tr:\3}'),
+    # view-BDLebnzW Ul() ve Pro+ karti: title ve price icin xe(i18n, ...) kullan
+    (re.compile(r'=([a-zA-Z0-9_$]+)===null\?([a-zA-Z0-9_$]+):\(0,([a-zA-Z0-9_$]+)\.jsxs\)\(`span`,\{className:`([^`]+)`,children:\[\(0,\3\.jsx\)\(`span`,\{children:\2\}\),'),
+     r'=\1===null?xe(c,\2):(0,\3.jsxs)(`span`,{className:`\4`,children:[(0,\3.jsx)(`span`,{children:xe(c,\2)}),'),
+    (re.compile(r'([a-zA-Z0-9_$]+)\.price\?\(0,([a-zA-Z0-9_$]+)\.jsx\)\(`span`,\{([^{}]+),children:\1\.price\}\)'),
+     r'\1.price?(0,\2.jsx)(`span`,{\3,children:xe(o,\1.price)})'),
+    # startup-packages ham goreceli zaman formatlayicilari (ago, now, d, mo, y)
+    (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{return \3\?`\$\{\2\} ago`:\2\}'),
+     r'function \1(\2,\3){return \3?`${\2} önce`:\2}'),
+    (re.compile(r'nowLabel:([a-zA-Z0-9_$]+)=`now`'),
+     r'nowLabel:\1=`şimdi`'),
+    (re.compile(r'\$\{([a-zA-Z0-9_$]+)\}s`,([a-zA-Z0-9_$]+)\):([a-zA-Z0-9_$]+);if\(([a-zA-Z0-9_$]+)<([a-zA-Z0-9_$]+)\)return ([a-zA-Z0-9_$]+)\(`\$\{Math\.floor\(\4/([a-zA-Z0-9_$]+)\)\}m`,\2\);if\(\4<([a-zA-Z0-9_$]+)\)return \6\(`\$\{Math\.floor\(\4/\5\)\}h`,\2\);'),
+     r'${\1}sn`,\2):\3;if(\4<\5)return \6(`${Math.floor(\4/\7)}dk`,\2);if(\4<\8)return \6(`${Math.floor(\4/\5)}sa`,\2);'),
+    (re.compile(r':([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)<([a-zA-Z0-9_$]+)\?`\$\{([a-zA-Z0-9_$]+)\}d`:\2<([a-zA-Z0-9_$]+)\?`\$\{Math\.floor\(\2/\3\)\}mo`:`\$\{Math\.floor\(\2/\5\)\}y`,([a-zA-Z0-9_$]+)\)'),
+     r':\1(\2<\3?`${\4}g`:\2<\5?`${Math.floor(\2/\3)}ay`:`${Math.floor(\2/\5)}y`,\6)'),
+    (re.compile(r'if\(([a-zA-Z0-9_$]+)<60\)return`\$\{\1\}m`;let ([a-zA-Z0-9_$]+)=Math\.floor\(\1/60\);if\(\2<24\)return`\$\{\2\}h`;let ([a-zA-Z0-9_$]+)=Math\.floor\(\2/24\);return \3<30\?`\$\{\3\}d`:\3<365\?`\$\{Math\.floor\(\3/30\)\}mo`:`\$\{Math\.floor\(\3/365\)\}y`'),
+     r'if(\1<60)return`${\1}dk`;let \2=Math.floor(\1/60);if(\2<24)return`${\2}sa`;let \3=Math.floor(\2/24);return \3<30?`${\3}g`:\3<365?`${Math.floor(\3/30)}ay`:`${Math.floor(\3/365)}y`'),
+    # glass-model-picker Ot & startup-shared je trigger sonek cevirisi (Grok 4.7 High -> Grok 4.7 Yuksek)
+    (re.compile(r'Tt\(Dt\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\),([a-zA-Z0-9_$]+)===`label`\)'),
+     r'Tt(Dt(\1,typeof \2===`string`?\2.replace(/(?:^| )(No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard)$/,(__m,__k)=>{const __d={Fast:`Hızlı`,High:`Yüksek`,Medium:`Orta`,Low:`Düşük`,Max:`Maks`,Minimal:`En Az`,Default:`Varsayılan`,Standard:`Standart`,"No Thinking":`Düşünme Yok`,"Extra High":`Çok Yüksek`};return __d[__k]?(__m[0]===` `?` `:``)+__d[__k]:__m}):\2),\3===`label`)'),
+    (re.compile(r'detail:([a-zA-Z0-9_$]+)===null\?([a-zA-Z0-9_$]+)\?\.detail:void 0,label:\1===null\?\2\?\.label\?\?\(0,([a-zA-Z0-9_$]+)\.jsx\)\(([a-zA-Z0-9_$]+),\{text:([a-zA-Z0-9_$]+)\}\):\(0,\3\.jsx\)\(\4,\{text:\1\}\)'),
+     r'detail:\1===null?(typeof \2?.detail===`string`?({Fast:`Hızlı`,High:`Yüksek`,Medium:`Orta`,Low:`Düşük`,Max:`Maks`,Minimal:`En Az`,Default:`Varsayılan`,Standard:`Standart`,"No Thinking":`Düşünme Yok`,"Extra High":`Çok Yüksek`}[\2.detail]??\2.detail):\2?.detail):void 0,label:\1===null?\2?.label??(0,\3.jsx)(\4,{text:\5}):(0,\3.jsx)(\4,{text:\1})'),
+    # Model tooltip markdown cevirisi (ModelPicker qt ve view-BDLebnzW As)
+    (re.compile(r'return ([a-zA-Z0-9_$]+)\?\?\(([a-zA-Z0-9_$]+)\.parameterDefinitions\.length>0\?([a-zA-Z0-9_$]+)\.tooltipData\?\.markdownContent:void 0\)\?\?([a-zA-Z0-9_$]+)\(\2,([a-zA-Z0-9_$]+)\)'),
+     r"let __md=\1??(\2.parameterDefinitions.length>0?\3.tooltipData?.markdownContent:void 0)??\4(\2,\5);return typeof __md===`string`?__md.replace(/([0-9]+[kKmM]?)[ ]+context window/gi,'$1 bağlam penceresi').replace(/Version:[ ]*(extra high|high|medium|low|minimal|no thinking)[ ]+reasoning effort/gi,(_,lvl)=>'Sürüm: '+({'extra high':'çok yüksek',high:'yüksek',medium:'orta',low:'düşük',minimal:'en az','no thinking':'düşünme yok'}[lvl.toLowerCase()]??lvl)+' düşünme düzeyi').replace(/reasoning effort/gi,'düşünme düzeyi').replace(/Version:/g,'Sürüm:').replace(/Balanced ([^.]+?) model for everyday work[.]/g,'Günlük işler için dengeli $1 modeli.').replace(/Roughly corresponds to mini on earlier GPT models[.]/g,'Önceki GPT modellerindeki mini sürümüne kabaca karşılık gelir.'):__md"),
+    (re.compile(r'i\(([a-zA-Z0-9_$]+),`tooltip`\)'),
+     r"i(typeof \1===`string`?\1.replace(/([0-9]+[kKmM]?)[ ]+context window/gi,'$1 bağlam penceresi').replace(/Version:[ ]*(extra high|high|medium|low|minimal|no thinking)[ ]+reasoning effort/gi,(_,lvl)=>'Sürüm: '+({'extra high':'çok yüksek',high:'yüksek',medium:'orta',low:'düşük',minimal:'en az','no thinking':'düşünme yok'}[lvl.toLowerCase()]??lvl)+' düşünme düzeyi').replace(/reasoning effort/gi,'düşünme düzeyi').replace(/Version:/g,'Sürüm:').replace(/Balanced ([^.]+?) model for everyday work[.]/g,'Günlük işler için dengeli $1 modeli.').replace(/Roughly corresponds to mini on earlier GPT models[.]/g,'Önceki GPT modellerindeki mini sürümüne kabaca karşılık gelir.'):\1,`tooltip`)"),
 ]
 
 
