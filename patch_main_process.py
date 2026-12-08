@@ -32,7 +32,7 @@ MISSING_IPC_MARKER = '/* CURSOR_TR_MISSING_IPC_V1 */'
 
 MISSING_IPC_BLOCK = r'''
 /* CURSOR_TR_MISSING_IPC_V1 */
-import { ipcMain as __cursorTrIpcMain, app as __cursorTrApp } from "electron";
+import { ipcMain as __cursorTrIpcMain, app as __cursorTrApp, webContents as __cursorTrWebContents } from "electron";
 import * as __cursorTrFs from "node:fs";
 import * as __cursorTrPath from "node:path";
 import * as __cursorTrOs from "node:os";
@@ -70,9 +70,154 @@ import * as __cursorTrOs from "node:os";
     __cursorTrIpcMain.on("vscode:cursorTrBootStatus", (_ev, payload) => {
       try {
         if (!payload || typeof payload !== "object") return;
+        globalThis.__cursorTrWorkbenchReported = true;
         __cursorTrFs.writeFileSync(bootFile, JSON.stringify(payload, null, 2), "utf8");
       } catch {}
     });
+    const __cursorTrBootErrors = [];
+    const __cursorTrNoteErr = (msg) => {
+      if (!msg) return;
+      const s = String(msg).slice(0, 300);
+      if (__cursorTrBootErrors.length < 20 && !__cursorTrBootErrors.includes(s)) {
+        __cursorTrBootErrors.push(s);
+      }
+    };
+    const __cursorTrTrackedWc = new WeakSet();
+    const __cursorTrAttachWc = (wc) => {
+      try {
+        if (!wc || wc.isDestroyed() || __cursorTrTrackedWc.has(wc)) return;
+        __cursorTrTrackedWc.add(wc);
+        wc.on("console-message", (evOrDetails, levelArg, msgArg) => {
+          try {
+            const isObj = evOrDetails && typeof evOrDetails === "object" && "level" in evOrDetails;
+            const lvl = isObj ? evOrDetails.level : levelArg;
+            const msg = isObj ? evOrDetails.message : msgArg;
+            if ((lvl === "error" || lvl === 3) && msg && /missing ref|SyntaxError|ReferenceError|TypeError|uncaught/i.test(String(msg))) {
+              __cursorTrNoteErr(`console.error: ${msg}`);
+            }
+          } catch {}
+        });
+        wc.on("did-fail-load", (_e, code, desc, _url, isMain) => {
+          if (isMain && code !== -3) __cursorTrNoteErr(`did-fail-load(${code}): ${desc}`);
+        });
+        wc.on("preload-error", (_e, _pp, err) => {
+          __cursorTrNoteErr(`preload-error: ${err?.message || err}`);
+        });
+        wc.on("render-process-gone", (_e, details) => {
+          if (details?.reason && details.reason !== "clean-exit") {
+            __cursorTrNoteErr(`render-process-gone: ${details.reason}`);
+          }
+        });
+        const probeWin = () => {
+          try {
+            if (wc.isDestroyed() || globalThis.__cursorTrWorkbenchReported) return;
+            const url = typeof wc.getURL === "function" ? wc.getURL() : "";
+            const wtype = typeof wc.getType === "function" ? wc.getType() : "";
+            if (wtype !== "window" && !/renderer\/index\.html|molten/i.test(url)) return;
+            if (!url || url === "about:blank" || url.startsWith("data:")) return;
+            wc.executeJavaScript(`(() => {
+              try {
+                if (!window.__cursorTrMoltenErrBound) {
+                  window.__cursorTrMoltenErrBound = true;
+                  window.__cursorTrMoltenErrs = [];
+                  window.addEventListener("error", (ev) => {
+                    const m = String(ev?.message || ev?.error?.message || "window error");
+                    if (/missing ref|SyntaxError|ReferenceError|TypeError|uncaught/i.test(m)) window.__cursorTrMoltenErrs.push(m);
+                  });
+                  window.addEventListener("unhandledrejection", (ev) => {
+                    const m = String(ev?.reason?.message || ev?.reason || "unhandledrejection");
+                    if (/missing ref|SyntaxError|ReferenceError|TypeError|uncaught/i.test(m)) window.__cursorTrMoltenErrs.push(m);
+                  });
+                }
+                const root = document.querySelector("#root");
+                const wb = !!document.querySelector(".monaco-workbench");
+                const bl = document.body ? document.body.innerHTML.length : 0;
+                const rl = root ? root.innerHTML.length : 0;
+                const errs = Array.isArray(window.__cursorTrMoltenErrs) ? window.__cursorTrMoltenErrs.slice(0, 10) : [];
+                return { title: document.title || "", url: location.href, wb, bodyLen: bl, rootLen: rl, errs };
+              } catch (e) {
+                return { title: "", url: "", wb: false, bodyLen: 0, rootLen: 0, errs: [String(e)] };
+              }
+            })()`, true).then((res) => {
+              if (!res || globalThis.__cursorTrWorkbenchReported || res.wb) return;
+              const errs = [...__cursorTrBootErrors, ...(res.errs || [])].slice(0, 10);
+              if (errs.length > 0 || (res.rootLen >= 200 && res.bodyLen >= 2000)) {
+                __cursorTrFs.writeFileSync(bootFile, JSON.stringify({
+                  ok: errs.length === 0 && res.rootLen >= 200 && res.bodyLen >= 2000,
+                  renderer: "molten",
+                  title: res.title || "",
+                  url: res.url || "",
+                  bodyLen: res.bodyLen || 0,
+                  rootLen: res.rootLen || 0,
+                  workbenchLoaded: res.rootLen >= 200,
+                  collectorActive: false,
+                  missingCount: 0,
+                  errors: errs,
+                  ts: Date.now()
+                }, null, 2), "utf8");
+              }
+            }).catch(() => {});
+          } catch {}
+        };
+        wc.on("did-finish-load", () => {
+          for (const ms of [800, 2000, 4500, 8000]) {
+            const t = setTimeout(probeWin, ms);
+            if (typeof t.unref === "function") t.unref();
+          }
+        });
+      } catch {}
+    };
+    __cursorTrApp.on("web-contents-created", (_ev, wc) => __cursorTrAttachWc(wc));
+    const __cursorTrPoll = setInterval(() => {
+      try {
+        if (globalThis.__cursorTrWorkbenchReported) {
+          clearInterval(__cursorTrPoll);
+          return;
+        }
+        const wcs = typeof __cursorTrWebContents?.getAllWebContents === "function"
+          ? __cursorTrWebContents.getAllWebContents()
+          : [];
+        for (const wc of wcs) {
+          __cursorTrAttachWc(wc);
+          if (!wc.isDestroyed() && typeof wc.isLoading === "function" && !wc.isLoading()) {
+            const url = typeof wc.getURL === "function" ? wc.getURL() : "";
+            const wtype = typeof wc.getType === "function" ? wc.getType() : "";
+            if ((wtype === "window" || /renderer\/index\.html|molten/i.test(url)) && url && !url.startsWith("data:") && url !== "about:blank") {
+              wc.executeJavaScript(`(() => {
+                try {
+                  const root = document.querySelector("#root");
+                  const wb = !!document.querySelector(".monaco-workbench");
+                  const bl = document.body ? document.body.innerHTML.length : 0;
+                  const rl = root ? root.innerHTML.length : 0;
+                  const errs = Array.isArray(window.__cursorTrMoltenErrs) ? window.__cursorTrMoltenErrs.slice(0, 10) : [];
+                  return { title: document.title || "", url: location.href, wb, bodyLen: bl, rootLen: rl, errs };
+                } catch (e) { return null; }
+              })()`, true).then((res) => {
+                if (!res || globalThis.__cursorTrWorkbenchReported || res.wb) return;
+                const errs = [...__cursorTrBootErrors, ...(res.errs || [])].slice(0, 10);
+                if (errs.length > 0 || (res.rootLen >= 200 && res.bodyLen >= 2000)) {
+                  __cursorTrFs.writeFileSync(bootFile, JSON.stringify({
+                    ok: errs.length === 0 && res.rootLen >= 200 && res.bodyLen >= 2000,
+                    renderer: "molten",
+                    title: res.title || "",
+                    url: res.url || "",
+                    bodyLen: res.bodyLen || 0,
+                    rootLen: res.rootLen || 0,
+                    workbenchLoaded: res.rootLen >= 200,
+                    collectorActive: false,
+                    missingCount: 0,
+                    errors: errs,
+                    ts: Date.now()
+                  }, null, 2), "utf8");
+                  if (errs.length === 0 && res.rootLen >= 200) clearInterval(__cursorTrPoll);
+                }
+              }).catch(() => {});
+            }
+          }
+        }
+      } catch {}
+    }, 1000);
+    if (typeof __cursorTrPoll.unref === "function") __cursorTrPoll.unref();
     __cursorTrIpcMain.on("vscode:cursorTrMissing", (_ev, batch) => {
       try {
         if (!Array.isArray(batch) || batch.length === 0) return;

@@ -11,7 +11,7 @@ $items = @(
   @{ Source = 'C:\Users\Work-D\cursor-turkish-localization\workbench.anysphere-ui-automations.js'; Destination = 'C:\Program Files\cursor\resources\app\out\vs\workbench\workbench.anysphere-ui-automations.js'; Backup = 'C:\Users\Work-D\cursor-turkish-localization\deploy-rollback\workbench.anysphere-ui-automations.js' },
   @{ Source = 'C:\Users\Work-D\cursor-turkish-localization\main.js'; Destination = 'C:\Program Files\cursor\resources\app\out\main.js'; Backup = 'C:\Users\Work-D\cursor-turkish-localization\deploy-rollback\main.js' },
   @{ Source = 'C:\Users\Work-D\cursor-turkish-localization\product.json'; Destination = 'C:\Program Files\cursor\resources\app\product.json'; Backup = 'C:\Users\Work-D\cursor-turkish-localization\deploy-rollback\product.json' },
-  @{ Source = 'C:\Users\Work-D\cursor-turkish-localization\nls.cache.messages.json'; Destination = 'C:\Users\Work-D\AppData\Roaming\Cursor\clp\de941b30352a3fcf086371a983873f1e.tr\2e11a4762cfadb754c867325465bb36973a214e0\nls.messages.json'; Backup = 'C:\Users\Work-D\cursor-turkish-localization\deploy-rollback\nls.cache.messages.json' },
+  @{ Source = 'C:\Users\Work-D\cursor-turkish-localization\nls.cache.messages.json'; Destination = 'C:\Users\Work-D\AppData\Roaming\Cursor\clp\de941b30352a3fcf086371a983873f1e.tr\da7d658efea8dca5259143d66fbb2bbf4d289fc0\nls.messages.json'; Backup = 'C:\Users\Work-D\cursor-turkish-localization\deploy-rollback\nls.cache.messages.json' },
   @{ Source = 'C:\Users\Work-D\cursor-turkish-localization\nls.cache.root.messages.json'; Destination = 'C:\Users\Work-D\AppData\Roaming\Cursor\clp\de941b30352a3fcf086371a983873f1e.tr\nls.messages.json'; Backup = 'C:\Users\Work-D\cursor-turkish-localization\deploy-rollback\nls.cache.root.messages.json' }
 )
 

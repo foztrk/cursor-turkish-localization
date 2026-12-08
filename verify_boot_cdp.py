@@ -92,6 +92,14 @@ def _check_renderer_logs(start_epoch):
     return None
 
 
+def _is_boot_ready(state):
+    if not isinstance(state, dict) or not state.get('workbenchLoaded'):
+        return False
+    if state.get('renderer') == 'molten':
+        return state.get('rootLen', 0) >= 200 and state.get('bodyLen', 0) >= 2000
+    return state.get('bodyLen', 0) >= 5000 and bool(state.get('collectorActive'))
+
+
 def verify_boot(port=9233, timeout=25, keep_open=False):
     del port  # 3.32.4+ debugger port kullanmaz, CLI geriye uyumluluk icin korunur
     exe = _find_cursor_exe()
@@ -130,9 +138,7 @@ def verify_boot(port=9233, timeout=25, keep_open=False):
             last_state = state
             if state.get('errors'):
                 break
-            if (state.get('workbenchLoaded')
-                    and state.get('bodyLen', 0) >= 5000
-                    and state.get('collectorActive')):
+            if _is_boot_ready(state):
                 break
 
         log_err = _check_renderer_logs(start_epoch)
@@ -163,6 +169,16 @@ def verify_boot(port=9233, timeout=25, keep_open=False):
     if errors:
         print(f'BOOT_CDP: FAIL | JS hatasi ({len(errors)}): {errors[0]}')
         return 1
+
+    if last_state.get('renderer') == 'molten':
+        if not _is_boot_ready(last_state):
+            print(f'BOOT_CDP: FAIL | Molten arayuzu yuklenmedi: state={last_state}')
+            return 1
+        print(
+            f"BOOT_CDP: PASS | renderer=molten | title={last_state.get('title')!r} | "
+            f"rootLen={last_state.get('rootLen')} | bodyLen={last_state.get('bodyLen')} | exceptions=0"
+        )
+        return 0
 
     if not last_state.get('workbenchLoaded') or last_state.get('bodyLen', 0) < 5000:
         print(f'BOOT_CDP: FAIL | workbench yuklenmedi: state={last_state}')

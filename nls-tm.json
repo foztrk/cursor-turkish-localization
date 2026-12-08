@@ -2822,5 +2822,8 @@
   "Your team admin blocks installing extensions from VSIX files and folders.": "Ekip yöneticiniz VSIX dosyalarından ve klasörlerden uzantı yüklemeyi engelliyor.",
   "agents": "ajanlar",
   "{0} couldn't finish an automatic update to {1}. Try again or download it manually.": "{0}, {1} sürümüne otomatik güncellemeyi tamamlayamadı. Tekrar deneyin veya el ile indirin.",
-  "{0} couldn't finish updating to {1}. Try again or download it manually.": "{0}, {1} sürümüne güncellemeyi tamamlayamadı. Tekrar deneyin veya el ile indirin."
+  "{0} couldn't finish updating to {1}. Try again or download it manually.": "{0}, {1} sürümüne güncellemeyi tamamlayamadı. Tekrar deneyin veya el ile indirin.",
+  "Start a Project": "Bir Proje Başlat",
+  "Use your credits to run parallel cloud agents in a Project.": "Bir Projede paralel bulut ajanları çalıştırmak için kredilerinizi kullanın.",
+  "You have {0} in Projects credits waiting": "Bekleyen {0} Projeler krediniz var"
 }

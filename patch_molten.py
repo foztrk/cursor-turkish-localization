@@ -450,6 +450,15 @@ MOLTEN_REPLACEMENTS = [
     ("Read, edit, and export presentations.", "Sunumları okuyun, düzenleyin ve dışa aktarın."),
     ("Send, receive, and search chat messages.", "Sohbet mesajlarını gönderin, alın ve arayın."),
     ("Slack AI tools for users and developers: interact with messages, channels, and workflows.", "Kullanıcılar ve geliştiriciler için Slack yapay zekâ araçları: mesajlar, kanallar ve iş akışlarıyla etkileşim kurun."),
+
+    # === Molten Update Menü Enum Key Koruması & Onarımı (window-frame G[t.label] -> .id TypeError önlemi) ===
+    ('label:`Güncellemeleri &&Denetle...`,enabled:!0', 'label:`Check for &&Updates...`,enabled:!0'),
+    ('label:`Güncelleştirmeler Denetleniyor…`,enabled:!1', 'label:`Checking for Updates...`,enabled:!1'),
+    ('label:`Güncellemeyi &&İndir`,enabled:!0', 'label:`D&&ownload Update`,enabled:!0'),
+    ('label:`Güncelleştirme İndiriliyor…`,enabled:!1', 'label:`Downloading Update...`,enabled:!1'),
+    ('label:`Güncelleştirme Yükleniyor…`,enabled:!1', 'label:`Installing Update...`,enabled:!1'),
+    ('e.downloaded===!0?`Güncellemeyi &&Yükle`:`Güncellemek için &&Yeniden Başlat`', 'e.downloaded===!0?`Install &&Update`:`Restart to &&Update`'),
+    ('let n=G[t.label];', 'let n=G[t.label]??{id:t.label};'),
 ]
 
 
@@ -532,17 +541,24 @@ PROTECTED_PROP_LOGIC_PAIRS = {
     ('label', 'Ask question'),
     ('label', 'Authenticate MCP'),
     ('label', 'Cancel'),
+    ('label', 'Check for &&Updates...'),
+    ('label', 'Checking for Updates...'),
     ('label', 'Computer use'),
     ('label', 'Connect GitHub'),
     ('label', 'Context'),
     ('label', 'Create plan'),
+    ('label', 'D&&ownload Update'),
+    ('label', 'Downloading Update...'),
     ('label', 'Full Local'),
     ('label', 'GitHub'),
+    ('label', 'Install &&Update'),
+    ('label', 'Installing Update...'),
     ('label', 'MCPs'),
     ('label', 'Manage PR'),
     ('label', 'New push to branch'),
     ('label', 'Production'),
     ('label', 'Published'),
+    ('label', 'Restart to &&Update'),
     ('label', 'Services'),
     ('label', 'Task'),
     ('title', 'Error Output'),
@@ -689,6 +705,16 @@ _ASSIGN_SKIP_BEFORE_RE = re.compile(
 _ASSIGN_SKIP_AFTER_RE = re.compile(r'^\s*(?:===|!==)')
 
 
+def _should_skip_assign(content, m, val):
+    if val in _PROTECTED_ASSIGN_VALUES or not _is_safe_assign_key(val):
+        return True
+    before = content[max(0, m.start() - 48):m.start()]
+    if _ASSIGN_SKIP_BEFORE_RE.search(before):
+        return True
+    after = content[m.end():min(len(content), m.end() + 8)]
+    return bool(_ASSIGN_SKIP_AFTER_RE.match(after))
+
+
 def patch_bundle_unified_props(content, unified_dict=None):
     """Bundle (workbench.glass.main.js / workbench.desktop.main.js) uzerinde
     prop-bagimsiz ve degisken-atamasi kapsayan birlesik sozluk eslesmesini uygular."""
@@ -711,13 +737,7 @@ def patch_bundle_unified_props(content, unified_dict=None):
 
     def _repl_assign(m):
         op, q, val = m.group(1), m.group(2), m.group(3)
-        if val in _PROTECTED_ASSIGN_VALUES or not _is_safe_assign_key(val):
-            return m.group(0)
-        before = content[max(0, m.start() - 48):m.start()]
-        if _ASSIGN_SKIP_BEFORE_RE.search(before):
-            return m.group(0)
-        after = content[m.end():min(len(content), m.end() + 8)]
-        if _ASSIGN_SKIP_AFTER_RE.match(after):
+        if _should_skip_assign(content, m, val):
             return m.group(0)
         tr = unified_dict.get(val)
         if tr and tr != val:
@@ -1004,7 +1024,7 @@ def patch_molten_dir(molten_dir):
 
                 def _repl_assign_bt(m):
                     op, val = m.group(1), m.group(2)
-                    if not _is_safe_assign_key(val):
+                    if _should_skip_assign(content, m, val):
                         return m.group(0)
                     tr = unified_dict.get(val)
                     if tr and tr != val:
