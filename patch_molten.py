@@ -468,6 +468,33 @@ MOLTEN_REPLACEMENTS = [
     ('workGroup:{working:`Working`,worked:`Worked`,initializedProject:`Initialized project`', 'workGroup:{working:`Çalışıyor`,worked:`Çalıştı`,initializedProject:`Proje başlatıldı`'),
     ('forDuration:e=>`${e} boyunca`', 'forDuration:e=>`· ${e}`'),
     ('forDuration:e=>`for ${e}`', 'forDuration:e=>`· ${e}`'),
+
+    # === Otomasyonlar & Özelleştir Fallback Nesneleri (AutomationRunSummaryDialog / view-z0Iyaxw0 / startup-packages) ===
+    ('getStartedBanner:{title:`Ship better code, faster`,cta:`Başlayın`,dismiss:`Dismiss`',
+     'getStartedBanner:{title:`Daha iyi kodu daha hızlı teslim edin`,cta:`Başlayın`,dismiss:`Kapat`'),
+    ('emptyDescription:`Run agents on a schedule or automatically in response to events. Billed at plan rates.`,nameColumn:`Automations`,createButton:`Yeni Otomasyon`,noResults:`No Results Found`,loadingAutomations:`Otomasyonlar Yükleniyor`,model:`Model`,createdBy:`Created By`,status:`Status`,tools:`Tools`,active:`Active`,inactive:`Inactive`,untitled:`Untitled`,editDetails:`Ayrıntıları Düzenle`,duplicate:`Duplicate`',
+     'emptyDescription:`Ajanları belirli bir takvime göre veya olaylara yanıt olarak otomatik çalıştırın. Plan tarifesinden faturalandırılır.`,nameColumn:`Otomasyonlar`,createButton:`Yeni Otomasyon`,noResults:`Sonuç Bulunamadı`,loadingAutomations:`Otomasyonlar Yükleniyor`,model:`Model`,createdBy:`Oluşturan`,status:`Durum`,tools:`Araçlar`,active:`Etkin`,inactive:`Devre Dışı`,untitled:`Adsız`,editDetails:`Ayrıntıları Düzenle`,duplicate:`Çoğalt`'),
+    ('searchEverything:`Search Plugins, Skills, MCPs...`',
+     'searchEverything:`Eklenti, Beceri ve MCP\'lerde ara...`'),
+    ('searchTargetUser:`User`,searchTargetTeam:`Team`,searchTargetWorkspace:`Workspace`',
+     'searchTargetUser:`Kullanıcı`,searchTargetTeam:`Ekip`,searchTargetWorkspace:`Çalışma Alanı`'),
+    ('manage:`Manage`,browseMarketplace:`Marketplace\'e Göz At`',
+     'manage:`Yönet`,browseMarketplace:`Pazar Yerine Göz At`'),
+    ('customize:`Customize`,marketplace:`Marketplace`',
+     'customize:`Özelleştir`,marketplace:`Pazar Yeri`'),
+    ('discover:`Discover`', 'discover:`Keşfet`'),
+    ('filterAll:`All`,filterCursorMarketplace:`Cursor Pazarı`,filterTeam:`Team`,filterPersonal:`Personal`',
+     'filterAll:`Tümü`,filterCursorMarketplace:`Cursor Pazarı`,filterTeam:`Ekip`,filterPersonal:`Kişisel`'),
+    ('removeMarketplaceDescription:`This marketplace will be removed from your account. The source repository won\'t be affected.`',
+     'removeMarketplaceDescription:`Bu pazar yeri hesabınızdan kaldırılacak. Kaynak depo bundan etkilenmez.`'),
+    ('groupLabels:{MCPs:`MCPs`,Skills:`Skills`,Subagents:`Subagents`,Rules:`Rules`,Commands:`Commands`,Hooks:`Hooks`}',
+     'groupLabels:{MCPs:`MCP\'ler`,Skills:`Beceriler`,Subagents:`Alt Ajanlar`,Rules:`Kurallar`,Commands:`Komutlar`,Hooks:`Kancalar`}'),
+    ('teamPluginRequired:`Team Plugins cannot be uninstalled`,extensionPluginManaged:`This plugin is managed by a VS Code extension`,teamPluginConfigureDisabled:`Plugin configuration is managed by your team`',
+     'teamPluginRequired:`Ekip Eklentileri kaldırılamaz`,extensionPluginManaged:`Bu eklenti bir VS Code uzantısı tarafından yönetiliyor`,teamPluginConfigureDisabled:`Eklenti yapılandırması ekibiniz tarafından yönetiliyor`'),
+    ('tabs:{plugins:`Plugins`,mcps:`MCPs`,skills:`Skills`,agents:`Subagents`,rules:`Rules`,commands:`Commands`,hooks:`Hooks`}',
+     'tabs:{plugins:`Eklentiler`,mcps:`MCP\'ler`,skills:`Beceriler`,agents:`Alt Ajanlar`,rules:`Kurallar`,commands:`Komutlar`,hooks:`Kancalar`}'),
+    ('`This marketplace and its access settings will be removed. The source repository won\'t be affected.`',
+     '`Bu pazar yeri ve erişim ayarları kaldırılacak. Kaynak depo bundan etkilenmez.`'),
 ]
 
 
@@ -661,6 +688,41 @@ MOLTEN_REGEX_REPS = [
     # ModelPickerMarkdownNodes AST yaprak ceviricisi (trigger + model listesi + tooltip HTML/Markdown AST bozmadan cevirir)
     (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{if\(typeof \2==`string`\)return \2;'),
      lambda m: _build_tr_ast_js(m.group(1), m.group(2), m.group(3), m.group(4))),
+    # automationModelDisplayName tablodaki model varyant sonekleri (Grok 4.7 High Fast -> Grok 4.7 Yuksek Hizli)
+    (re.compile(r'function \$\(([a-zA-Z0-9_$]+)\)\{return \1\.replace\(/<\[\^>\]\*>/g,``\)\.replace\(/\:icon-\[\^:\]\+:/g,``\)\.replace\(([a-zA-Z0-9_$]+),``\)\.replace\(/\\s\+/g,` `\)\.trim\(\)\}'),
+     lambda m: (
+         "function __trAutoMod(s){if(typeof s!=='string')return s;const d={Fast:'Hızlı',High:'Yüksek',Medium:'Orta',Low:'Düşük',Max:'Maks',Minimal:'En Az',Default:'Varsayılan',Standard:'Standart',Auto:'Otomatik','No Thinking':'Düşünme Yok','Extra High':'Çok Yüksek'};"
+         "return s.replace(/((?:^|\\s)(?:No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard))+$/g,x=>x.replace(/No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard/g,k=>d[k]??k))}"
+         f"function $({m.group(1)}){{return __trAutoMod({m.group(1)}.replace(/<[^>]*>/g,``).replace(/:icon-[^:]+:/g,``).replace({m.group(2)},``).replace(/\\s+/g,` `).trim())}}"
+     )),
+    (re.compile(r'if\(([a-zA-Z0-9_$]+)!==``&&\1!==([a-zA-Z0-9_$]+)\)return \1\}return ([a-zA-Z0-9_$]+)\(\2\)'),
+     r'if(\1!==``&&\1!==\2)return \1}return typeof __trAutoMod===`function`?__trAutoMod(\3(\2)):\3(\2)'),
+    # AutomationRunSummaryDialog fallback şablonları
+    (re.compile(r'openSettings:`Cloud Agent Settings`\},summary:\{showing:([a-zA-Z0-9_$]+)=>`Showing \$\{\1\}`\}'),
+     r'openSettings:`Bulut Ajanı Ayarları`},summary:{showing:\1=>`${\1} öğe gösteriliyor`}'),
+    (re.compile(r'manage:`Manage`,manageAgent:([a-zA-Z0-9_$]+)=>`Manage \$\{\1\}`,enableAgent:([a-zA-Z0-9_$]+)=>`Enable \$\{\2\}`'),
+     r'manage:`Yönet`,manageAgent:\1=>`${\1} Yönet`,enableAgent:\2=>`${\2} Etkinleştir`'),
+    (re.compile(r'pageShell:\{title:`Otomasyonlar`,filters:`Automation filters`\}'),
+     r'pageShell:{title:`Otomasyonlar`,filters:`Otomasyon filtreleri`}'),
+    # view-z0Iyaxw0 Özelleştir & Pazar Yeri fallback alanları
+    (re.compile(r'searchTab:\(\{tab:([a-zA-Z0-9_$]+),target:([a-zA-Z0-9_$]+)\}\)=>`Search \$\{\1\} for \$\{\2\}\.\.\.`'),
+     r'searchTab:({tab:\1,target:\2})=>`${\2} için ${\1} ara...`'),
+    (re.compile(r'searchTargetWorkspaces:([a-zA-Z0-9_$]+)=>`\$\{\1\} Workspaces`'),
+     r'searchTargetWorkspaces:\1=>`${\1} Çalışma Alanı`'),
+    (re.compile(r'browseMarketplaceButton:([a-zA-Z0-9_$]+)=>\(0,([a-zA-Z0-9_$]+)\.jsxs\)\(\2\.Fragment,\{children:\[`Browse`,\1\(` Marketplace`\)\]\}\)'),
+     r'browseMarketplaceButton:\1=>(0,\2.jsxs)(\2.Fragment,{children:[\1(`Pazar Yerine `),`Göz At`]})'),
+    (re.compile(r'uninstall:`Uninstall`,scopeTeam:`Team`,scopeProject:`Project`,scopePrivate:`Private`'),
+     r'uninstall:`Kaldır`,scopeTeam:`Ekip`,scopeProject:`Proje`,scopePrivate:`Özel`'),
+    (re.compile(r'currentProject:`Current Project`,yourTeam:`Your Team`'),
+     r'currentProject:`Geçerli Proje`,yourTeam:`Ekibiniz`'),
+    (re.compile(r'configure:`Configure`'),
+     r'configure:`Yapılandır`'),
+    (re.compile(r'addToCursor:`Add to Cursor`,imported:`Imported`,local:`Local`,extension:`Extension`'),
+     r'addToCursor:`Cursor\'a Ekle`,imported:`İçe Aktarıldı`,local:`Yerel`,extension:`Uzantı`'),
+    (re.compile(r'verified:`Verified`,verifiedByCursor:`Cursor Tarafından Doğrulandı`,website:`Website`,repository:`Repository`'),
+     r'verified:`Doğrulandı`,verifiedByCursor:`Cursor Tarafından Doğrulandı`,website:`Web Sitesi`,repository:`Depo`'),
+    (re.compile(r'authenticate:`Authenticate`,connected:`Connected`,viewMore:([a-zA-Z0-9_$]+)=>`View \$\{\1\} More`,back:`Back`'),
+     r'authenticate:`Kimlik Doğrula`,connected:`Bağlı`,viewMore:\1=>`${\1} Tane Daha Gör`,back:`Geri`'),
 ]
 
 
