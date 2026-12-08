@@ -1078,8 +1078,107 @@ def _patch_lingui_param_entries(content, tpl_dict):
     return ''.join(out), mods
 
 
+def _find_matching_brace(text, open_idx):
+    depth = 0
+    n = len(text)
+    for i in range(open_idx, n):
+        if text[i] == '{':
+            depth += 1
+        elif text[i] == '}':
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def _compile_lingui_icu_to_ast(text, in_plural=False):
+    """ICU string (duz, <0>, {var}, {var, plural/select, ...}) ifadesini
+    Lingui derlenmis JS AST dizisine cevirir."""
+    out = []
+    buf = []
+    i = 0
+    n = len(text)
+
+    def _flush_buf():
+        if not buf:
+            return
+        s = ''.join(buf)
+        buf.clear()
+        if not s:
+            return
+        if in_plural and '#' in s:
+            for part in re.split(r'(#)', s):
+                if part:
+                    out.append(part)
+        else:
+            out.append(s)
+
+    while i < n:
+        ch = text[i]
+        if ch == '{':
+            end = _find_matching_brace(text, i)
+            if end == -1:
+                buf.append(ch)
+                i += 1
+                continue
+            _flush_buf()
+            inner = text[i + 1:end]
+            m_icu = re.match(r'^\s*([a-zA-Z0-9_]+)\s*,\s*(plural|select)\s*,\s*(.*)$', inner, re.DOTALL)
+            if m_icu:
+                var_name, kind, body = m_icu.group(1), m_icu.group(2), m_icu.group(3)
+                branches = {}
+                bi = 0
+                bn = len(body)
+                while bi < bn:
+                    while bi < bn and body[bi].isspace():
+                        bi += 1
+                    km = re.match(r'([a-zA-Z0-9_=]+)\s*\{', body[bi:])
+                    if not km:
+                        break
+                    bkey = km.group(1).lstrip('=')
+                    bstart = bi + km.end() - 1
+                    bend = _find_matching_brace(body, bstart)
+                    if bend == -1:
+                        break
+                    bval = body[bstart + 1:bend]
+                    branches[bkey] = _compile_lingui_icu_to_ast(bval, in_plural=(kind == 'plural'))
+                    bi = bend + 1
+                if branches:
+                    out.append([var_name, kind, branches])
+                else:
+                    return None
+            elif re.match(r'^[a-zA-Z0-9_]+$', inner.strip()):
+                out.append([inner.strip()])
+            else:
+                return None
+            i = end + 1
+        else:
+            buf.append(ch)
+            i += 1
+    _flush_buf()
+    return out if out else ['']
+
+
+def _load_molten_tm_ast():
+    p = os.path.join(BASE_DIR, 'molten-tm.json')
+    if not os.path.exists(p):
+        return []
+    try:
+        raw = json.load(io.open(p, encoding='utf-8'))
+    except Exception:
+        return []
+    pairs = []
+    for k, v in raw.items():
+        if not (isinstance(k, str) and isinstance(v, str) and k and v):
+            continue
+        ast = _compile_lingui_icu_to_ast(v)
+        if ast:
+            pairs.append([k, ast])
+    return pairs
+
+
 def patch_lingui_messages(content, unified_dict, tpl_dict=None):
-    """Molten messages.gen-*.js Lingui katalogunu Turkcelestirir ve unified_dict enjekte eder."""
+    """Molten messages.gen-*.js Lingui katalogunu Turkcelestirir ve unified_dict/molten-tm enjekte eder."""
     if LINGUI_MARKER in content and LINGUI_END_MARKER in content:
         content = re.sub(
             re.escape(LINGUI_MARKER) + r'.*?' + re.escape(LINGUI_END_MARKER) + r'\s*',
@@ -1113,11 +1212,12 @@ def patch_lingui_messages(content, unified_dict, tpl_dict=None):
         mods += p_mods
 
     m_exp = _LINGUI_EXPORT_RE.search(content)
-    if m_exp and unified_dict:
+    molten_ast = _load_molten_tm_ast()
+    if m_exp and (unified_dict or molten_ast):
         var_name = m_exp.group(1)
         pairs = []
         seen_k = set()
-        for k, v in unified_dict.items():
+        for k, v in (unified_dict or {}).items():
             if not (isinstance(k, str) and isinstance(v, str) and k != v):
                 continue
             if '\\u' in k or '\\x' in k or '\n' in k or '\r' in k:
@@ -1127,14 +1227,16 @@ def patch_lingui_messages(content, unified_dict, tpl_dict=None):
             seen_k.add(k)
             pairs.append([k, v])
         pairs_json = json.dumps(pairs, ensure_ascii=False, separators=(',', ':'))
+        ast_json = json.dumps(molten_ast, ensure_ascii=False, separators=(',', ':'))
         inject = (
             f'{LINGUI_MARKER}\n'
             f';for(const [__k,__v] of {pairs_json}){{if(!(__k in {var_name})){var_name}[__k]=[__v];}}\n'
+            f'for(const [__k,__v] of {ast_json}){{{var_name}[__k]=__v;}}\n'
             f'{LINGUI_END_MARKER}\n'
         )
         pos = m_exp.start()
         content = content[:pos] + inject + content[pos:]
-        mods += len(pairs)
+        mods += len(pairs) + len(molten_ast)
 
     return content, mods
 
