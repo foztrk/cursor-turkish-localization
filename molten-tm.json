@@ -891,5 +891,9 @@
   "{count, plural, one {# tool} other {# tools}}": "{count, plural, one {# araç} other {# araç}}",
   "{count, plural, one {# plugin} other {# plugins}}": "{count, plural, one {# eklenti} other {# eklenti}}",
   "{count, plural, one {# group} other {# groups}}": "{count, plural, one {# grup} other {# grup}}",
-  "{tools} enabled": "{tools} etkin"
+  "{tools} enabled": "{tools} etkin",
+  "Mobile": "Mobil",
+  "Setup": "Kurulum",
+  "Subagent": "Alt Ajan",
+  "sidebar-customize.manual-order": "Elle"
 }
