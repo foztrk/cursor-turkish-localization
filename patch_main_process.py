@@ -287,6 +287,37 @@ def patch_main(fname='main.js'):
 
     print(f'[{fname}] Toplam {total_reps} degisim uygulandi (eksik-ekran IPC dahil). (Boyut farki: {len(content) - orig_len} bayt)')
 
+    app_dir = os.path.dirname(os.path.dirname(os.path.abspath(fname)))
+    if not os.path.isdir(os.path.join(app_dir, 'extensions')):
+        app_dir = r'C:\Program Files\cursor\resources\app'
+    if os.path.isdir(os.path.join(app_dir, 'extensions')):
+        patch_mcp_windows_hide(app_dir)
+
+
+def patch_mcp_windows_hide(app_dir=r'C:\Program Files\cursor\resources\app'):
+    """Cursor MCP eklentilerindeki `"" in process` windowsHide bugini ve eksik bayraklari duzeltir."""
+    targets = [
+        (os.path.join(app_dir, 'extensions', 'cursor-mcp', 'dist', 'main.js'),
+         re.compile(r'windowsHide:"win32"===([a-zA-Z0-9_$]+)\.platform&&""in \1'),
+         r'windowsHide:"win32"===\1.platform'),
+        (os.path.join(app_dir, 'extensions', 'cursor-agent-host', 'dist', 'main.js'),
+         re.compile(r'windowsHide:"win32"===([a-zA-Z0-9_$]+)\.platform&&""in \1'),
+         r'windowsHide:"win32"===\1.platform'),
+        (os.path.join(app_dir, 'out', 'vs', 'code', 'electron-utility', 'mcpProcess', 'mcpProcessMain.js'),
+         re.compile(r'(\{stdio:\["ignore","ignore","pipe"\],timeout:[a-zA-Z0-9_$]+,env:[a-zA-Z0-9_$]+,shell:!1)(\})'),
+         r'\1,windowsHide:!0\2'),
+    ]
+    for p, pat, rep in targets:
+        if not os.path.exists(p):
+            continue
+        with io.open(p, 'r', encoding='utf-8') as f:
+            s = f.read()
+        s2, cnt = pat.subn(rep, s)
+        if cnt > 0:
+            with io.open(p, 'w', encoding='utf-8', newline='') as f:
+                f.write(s2)
+            print(f'[{os.path.relpath(p, app_dir)}] {cnt} windowsHide duzeltmesi uygulandi.')
+
 
 if __name__ == '__main__':
     patch_main('main.js')
