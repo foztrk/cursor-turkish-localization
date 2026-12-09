@@ -4558,5 +4558,7 @@
   "Bugbot enabled": "Bugbot etkin",
   "Bugbot disabled": "Bugbot devre dışı",
   "Forking chat": "Sohbet çatallanıyor",
-  "Initialized project": "Proje başlatıldı"
+  "Initialized project": "Proje başlatıldı",
+  "Keep your worktree chats in one project": "Çalışma ağacı sohbetlerinizi tek bir projede tutun",
+  "Move this chat into a project. It keeps running in its worktree, and its tasks and PRs stay organized in one place.": "Bu sohbeti bir projeye taşıyın. Çalışma ağacında çalışmaya devam eder; görevleri ve PR'ları tek bir yerde düzenli kalır."
 }

@@ -291,11 +291,11 @@ def patch_main(fname='main.js'):
     if not os.path.isdir(os.path.join(app_dir, 'extensions')):
         app_dir = r'C:\Program Files\cursor\resources\app'
     if os.path.isdir(os.path.join(app_dir, 'extensions')):
-        patch_mcp_windows_hide(app_dir)
+        patch_mcp_windows_hide(app_dir, ignore_perm=True)
 
 
-def patch_mcp_windows_hide(app_dir=r'C:\Program Files\cursor\resources\app'):
-    """Cursor MCP eklentilerindeki `"" in process` windowsHide bugini ve eksik bayraklari duzeltir."""
+def patch_mcp_windows_hide(app_dir=r'C:\Program Files\cursor\resources\app', ignore_perm=False):
+    """Cursor MCP eklentilerindeki `"" in process` / `isElectron()` windowsHide bugini ve eksik bayraklari duzeltir."""
     targets = [
         (os.path.join(app_dir, 'extensions', 'cursor-mcp', 'dist', 'main.js'),
          re.compile(r'windowsHide:"win32"===([a-zA-Z0-9_$]+)\.platform&&""in \1'),
@@ -303,6 +303,9 @@ def patch_mcp_windows_hide(app_dir=r'C:\Program Files\cursor\resources\app'):
         (os.path.join(app_dir, 'extensions', 'cursor-agent-host', 'dist', 'main.js'),
          re.compile(r'windowsHide:"win32"===([a-zA-Z0-9_$]+)\.platform&&""in \1'),
          r'windowsHide:"win32"===\1.platform'),
+        (os.path.join(app_dir, 'extensions', 'cursor-agent-host', 'dist', 'agent-host-daemon', 'dist', 'bin', 'daemon.cjs'),
+         re.compile(r'windowsHide:([a-zA-Z0-9_$.]+)\.platform==="win32"&&isElectron\(\)'),
+         r'windowsHide:\1.platform==="win32"'),
         (os.path.join(app_dir, 'out', 'vs', 'code', 'electron-utility', 'mcpProcess', 'mcpProcessMain.js'),
          re.compile(r'(\{stdio:\["ignore","ignore","pipe"\],timeout:[a-zA-Z0-9_$]+,env:[a-zA-Z0-9_$]+,shell:!1)(\})'),
          r'\1,windowsHide:!0\2'),
@@ -314,9 +317,14 @@ def patch_mcp_windows_hide(app_dir=r'C:\Program Files\cursor\resources\app'):
             s = f.read()
         s2, cnt = pat.subn(rep, s)
         if cnt > 0:
-            with io.open(p, 'w', encoding='utf-8', newline='') as f:
-                f.write(s2)
-            print(f'[{os.path.relpath(p, app_dir)}] {cnt} windowsHide duzeltmesi uygulandi.')
+            try:
+                with io.open(p, 'w', encoding='utf-8', newline='') as f:
+                    f.write(s2)
+                print(f'[{os.path.relpath(p, app_dir)}] {cnt} windowsHide duzeltmesi uygulandi.')
+            except PermissionError:
+                if not ignore_perm:
+                    raise
+                print(f'[{os.path.relpath(p, app_dir)}] Yazma izni bekleniyor (dagitim sonrasinda uygulanacak).')
 
 
 if __name__ == '__main__':

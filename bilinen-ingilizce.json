@@ -884,5 +884,6 @@
   "{0} uses reserved filename \"{1}\" without a sibling entrypoint.ts; add the entrypoint or rename this ordinary component",
   "{0} | null",
   "{0}/{1} tests passed ({2}%)",
-  "{0}/{1} tests passed ({2}%, {3} skipped)"
+  "{0}/{1} tests passed ({2}%, {3} skipped)",
+  "Took the last message the daemon holds no turn for as having no file to revert"
 ]

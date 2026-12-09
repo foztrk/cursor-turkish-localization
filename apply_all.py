@@ -585,6 +585,10 @@ try {
     Copy-Item -LiteralPath $item.Destination -Destination $item.Backup -Force
   }
   foreach ($item in $items) {
+    $destDir = Split-Path -Parent $item.Destination
+    if ($destDir -and -not (Test-Path -LiteralPath $destDir)) {
+      New-Item -ItemType Directory -Path $destDir -Force | Out-Null
+    }
     Copy-Item -LiteralPath $item.Source -Destination $item.Destination -Force
   }
   try {
@@ -652,6 +656,11 @@ if ok:
 log('Kurulum: %s [%s]' % ('BASARILI' if ok else 'BASARISIZ', deploy_status))
 
 if ok:
+    try:
+        import patch_main_process
+        patch_main_process.patch_mcp_windows_hide(APP)
+    except Exception as _ew:
+        log('MCP windowsHide duzeltme uyarisi: %s' % _ew)
     try:
         import patch_molten
         _molten_dir = os.path.join(APP, "molten", "dist", "renderer", "assets")
