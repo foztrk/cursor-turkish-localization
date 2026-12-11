@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
-# Uzanti dosyalari: Baglam Kullanimi (Context Usage) paneli satir etiketleri.
-# Bu etiketler workbench bundle'larinda degil, cursor-agent-exec ve
-# cursor-local-agent-runtime uzantilarinin icinde.
-import io, os, glob
+# Uzanti dosyalari: Baglam Kullanimi (Context Usage) paneli satir etiketleri ve
+# ajan yurutme/oturum hata mesajlari (cursor-agent-exec, cursor-agent-host, daemon.cjs).
+import glob
+import io
+import os
+import re
 
 REPS = [
+    # Context Window etiketleri
     ('{id:"system_prompt",label:"System prompt"}', '{id:"system_prompt",label:"Sistem istemi"}'),
     ('{id:"tools",label:"Tool definitions"}', '{id:"tools",label:"Araç tanımları"}'),
     ('{id:"rules",label:"Rules"}', '{id:"rules",label:"Kurallar"}'),
@@ -15,9 +18,128 @@ REPS = [
     ('{id:"conversation",label:"Conversation"}', '{id:"conversation",label:"Konuşma"}'),
     ('{id:"user_rules",label:"User rules"}', '{id:"user_rules",label:"Kullanıcı kuralları"}'),
     ('{id:"memories",label:"Memories"}', '{id:"memories",label:"Anılar"}'),
+
+    # Ajan Hata / Uyari Basliklari ve Ayrintilari
+    ('displayInfo:{title:"Conversation data missing"', 'displayInfo:{title:"Konuşma verileri eksik"'),
+    ('displayInfo:{title:"Context summarization failed"', 'displayInfo:{title:"Bağlam özetleme başarısız oldu"'),
+    ('displayInfo:{title:"Model called an unavailable tool"', 'displayInfo:{title:"Model kullanılamayan bir aracı çağırdı"'),
+    ('displayInfo:{title:"Session advanced elsewhere"', 'displayInfo:{title:"Oturum başka bir yerde ilerledi"'),
+    ('displayInfo:{title:"Out of disk space"', 'displayInfo:{title:"Disk alanı yetersiz"'),
+    ('="Out of disk space. Free some space and try again."', '="Disk alanı yetersiz. Biraz yer açıp tekrar deneyin."'),
+    ('displayInfo:{title:"Agent stopped retrying",detail:"The connection was interrupted repeatedly without saving progress, so the agent stopped to avoid repeating the same work. Retry to continue from the last saved state."',
+     'displayInfo:{title:"Ajan yeniden denemeyi durdurdu",detail:"Bağlantı ilerleme kaydedilmeden art arda kesildiğinden ajan aynı işi tekrarlamamak için durduruldu. Son kaydedilen durumdan devam etmek için yeniden deneyin."'),
+    ('details:{title:"Run limit reached"', 'details:{title:"Çalıştırma sınırına ulaşıldı"'),
+    ('="Workspace Disconnected"', '="Çalışma Alanı Bağlantısı Kesildi"'),
+    ('"Grok Build lost connection to the workspace while starting tool execution. Reload the window and try again."',
+     '"Grok Build araç yürütmesini başlatırken çalışma alanıyla bağlantısını kaybetti. Pencereyi yeniden yükleyip tekrar deneyin."'),
+    ('="Request rejected"', '="İstek reddedildi"'),
+    ('="Local Provider Error"', '="Yerel Sağlayıcı Hatası"'),
+    ('="Local agent request failed"', '="Yerel ajan isteği başarısız oldu"'),
+    ('="Your apiKeyHelper script could not produce an API key — re-run its sign-in step (for example your SSO login) and try again."',
+     '="apiKeyHelper betiğiniz bir API anahtarı üretemedi — oturum açma adımını (örneğin SSO girişinizi) yeniden çalıştırıp tekrar deneyin."'),
+    (re.compile(r'`Run stopped at its step limit \(maxSteps: \$\{([a-zA-Z0-9_$.]+)\}\) after \$\{([a-zA-Z0-9_$.]+)\} model calls\.`'),
+     r'`Çalıştırma, ${\2} model çağrısından sonra adım sınırında (maxSteps: ${\1}) durduruldu.`'),
+    (re.compile(r'`Run stopped after \$\{([a-zA-Z0-9_$.]+)\} output tokens, at its limit \(maxOutputTokens: \$\{([a-zA-Z0-9_$.]+)\}\)\.`'),
+     r'`Çalıştırma, ${\1} çıkış belirtecinden sonra sınırda (maxOutputTokens: ${\2}) durduruldu.`'),
+
+    # Daemon ek hata basliklari
+    ('displayInfo:{title:"Connection stalled"', 'displayInfo:{title:"Bağlantı takıldı"'),
+    ('displayInfo:{title:"Connection failed"', 'displayInfo:{title:"Bağlantı başarısız oldu"'),
+    ('displayInfo:{title:"Step limit not supported"', 'displayInfo:{title:"Adım sınırı desteklenmiyor"'),
+    ('displayInfo:{title:"Checkpoint persistence failed"', 'displayInfo:{title:"Kontrol noktası kalıcılığı başarısız oldu"'),
+    ('details:{title:"Network Error"', 'details:{title:"Ağ Hatası"'),
+    ('displayInfo:{title:"Local agent loop turned off",detail:"The local agent loop was turned off for your account while this turn was running. Resume to continue on the backend loop."',
+     'displayInfo:{title:"Yerel ajan döngüsü kapatıldı",detail:"Bu tur çalışırken hesabınız için yerel ajan döngüsü kapatıldı. Arka uç döngüsünde devam etmek için sürdürün."'),
+    ('displayInfo:{title:"Response cut off at the output limit"', 'displayInfo:{title:"Yanıt çıkış sınırında kesildi"'),
+    ('displayInfo:{title:"Proxy unreachable"', 'displayInfo:{title:"Proxy erişilemiyor"'),
+    ('displayInfo:{title:"Proxy requires authentication"', 'displayInfo:{title:"Proxy kimlik doğrulaması gerektiriyor"'),
+    ('displayInfo:{title:"Proxy blocked the connection"', 'displayInfo:{title:"Proxy bağlantıyı engelledi"'),
+
+    # Agent Store dizin dogrulama mesajlari (cursor-agent-exec)
+    ('message:"A configured Agent Store directory is not supported on Windows."',
+     'message:"Yapılandırılmış bir Ajan Deposu dizini Windows\'ta desteklenmiyor."'),
+    ('"malformed_variable","A ${ has no closing }."',
+     '"malformed_variable","Bir ${ ifadesinde kapatma } karakteri eksik."'),
+    (re.compile(r'`Unknown variable \\\$\{\$\{([a-zA-Z0-9_$]+)\}\}\. Use \\\$\{uid\}, \\\$\{user\}, \\\$\{hostname\} or \\\$\{home\}\.`'),
+     r'`Bilinmeyen değişken \${${\1}}. \${uid}, \${user}, \${hostname} veya \${home} kullanın.`'),
+    ('message:"A managed directory must contain ${uid}, ${user}, ${home} or ~/."',
+     'message:"Yönetilen bir dizin ${uid}, ${user}, ${home} veya ~/ içermelidir."'),
+    ('message:"The directory must be absolute: start it with /, ~/ or ${home}."',
+     'message:"Dizin mutlak olmalıdır: /, ~/ veya ${home} ile başlatın."'),
+    (re.compile(r'`\\\$\{\$\{([a-zA-Z0-9_$.]+)\}\} has no usable value on this machine\.`'),
+     r'`\${${\1}} bu makinede kullanılabilir bir değere sahip değil.`'),
+    ('message:"The directory contains a NUL byte."',
+     'message:"Dizin bir NUL baytı içeriyor."'),
+    ('message:"The directory must be absolute."',
+     'message:"Dizin mutlak olmalıdır."'),
+    ('message:"The directory cannot be the filesystem root."',
+     'message:"Dizin dosya sistemi kökü olamaz."'),
+    ('message:"The directory must be normalized: no .., no ., no doubled or trailing slash."',
+     'message:"Dizin normalleştirilmiş olmalıdır: .., ., çift eğik çizgi veya sondaki eğik çizgi bulunmamalıdır."'),
+    ('message:"The directory cannot be the home directory."',
+     'message:"Dizin ev dizini olamaz."'),
+    (re.compile(r'`\$\{([a-zA-Z0-9_$]+)\} is marked as a directory that is purged by age\. Agent Store cannot use such a directory yet\.`'),
+     r'`${\1} zamana bağlı olarak temizlenen bir dizin olarak işaretlenmiş. Ajan Deposu henüz böyle bir dizini kullanamaz.`'),
+    (re.compile(r'`\$\{([a-zA-Z0-9_$]+)\} is in a temporary directory, where the system may clean up files\. Agent Store cannot use such a directory yet\.`'),
+     r'`${\1} sistemin dosyaları temizleyebileceği geçici bir dizin içinde. Ajan Deposu henüz böyle bir dizini kullanamaz.`'),
+    (re.compile(r'`\$\{([a-zA-Z0-9_$]+)\} is on a filesystem that is kept in memory and cleared at reboot or logout\. Agent Store cannot use such a directory yet\.`'),
+     r'`${\1} bellekte tutulan ve yeniden başlatma veya oturum kapatmada temizlenen bir dosya sisteminde. Ajan Deposu henüz böyle bir dizini kullanamaz.`'),
+    (re.compile(r'`The filesystem under \$\{([a-zA-Z0-9_$]+)\} did not answer within \$\{([^}]+)\}ms\.`'),
+     r'`${\1} altındaki dosya sistemi ${\2} ms içinde yanıt vermedi.`'),
+    (re.compile(r'`The filesystem under \$\{([a-zA-Z0-9_$]+)\} did not say what it is within \$\{([^}]+)\}ms\.`'),
+     r'`${\1} altındaki dosya sistemi ${\2} ms içinde türünü bildirmedi.`'),
 ]
 
-FILES = ['cursor-agent-exec-main.js', 'cursor-agent-host-main.js', 'cursor-local-agent-runtime-main.js']
+FILES = [
+    'cursor-agent-exec-main.js',
+    'cursor-agent-host-main.js',
+    'cursor-local-agent-runtime-main.js',
+    'cursor-agent-host-daemon.cjs',
+]
+OPTIONAL_FILES = {'cursor-local-agent-runtime-main.js', 'cursor-agent-host-daemon.cjs'}
+
+
+def patch_text(s):
+    """Verilen JS/CJS metnine REPS kurallarini uygular ve (yeni_metin, degisim_sayisi) dondurur."""
+    n = 0
+    for old_pat, new_s in REPS:
+        if isinstance(old_pat, re.Pattern):
+            s, c = old_pat.subn(new_s, s)
+            n += c
+        else:
+            c = s.count(old_pat)
+            if c:
+                s = s.replace(old_pat, new_s)
+                n += c
+    return s, n
+
+
+def patch_file(fname, ignore_perm=False, silent_if_missing=False):
+    if not os.path.exists(fname):
+        if not silent_if_missing:
+            print(fname, 'yok, atlandi')
+        return 0
+    s = io.open(fname, encoding='utf-8').read()
+    s2, n = patch_text(s)
+    if n > 0:
+        try:
+            io.open(fname, 'w', encoding='utf-8', newline='').write(s2)
+            print(fname, 'degisim:', n)
+        except PermissionError:
+            if not ignore_perm:
+                raise
+            print(fname, 'yazma izni bekleniyor (atlandi)')
+    else:
+        print(fname, 'degisim:', 0)
+    return n
+
+
+def patch_daemon(app_dir=r'C:\Program Files\cursor\resources\app', ignore_perm=True):
+    daemon_path = os.path.join(
+        app_dir, 'extensions', 'cursor-agent-host', 'dist', 'agent-host-daemon', 'dist', 'bin', 'daemon.cjs'
+    )
+    return patch_file(daemon_path, ignore_perm=ignore_perm, silent_if_missing=True)
+
 
 def patch_claude_code():
     ext_dir = os.path.expanduser(r'~/.cursor/extensions')
@@ -35,6 +157,7 @@ def patch_claude_code():
                 io.open(fpath, 'w', encoding='utf-8', newline='').write(content)
                 print(f'{fpath} -> Claude Code güncellendi')
 
+
 def patch_openai_codex():
     ext_dir = os.path.expanduser(r'~/.cursor/extensions')
     if not os.path.exists(ext_dir):
@@ -51,22 +174,13 @@ def patch_openai_codex():
                             content = content.replace('Open Codex Sidebar', 'Codex Kenar Çubuğunu Aç')
                             io.open(fpath, 'w', encoding='utf-8', newline='').write(content)
                             print(f'{fpath} -> Codex Kenar Çubuğu güncellendi')
-                    except Exception as e:
+                    except Exception:
                         pass
+
 
 if __name__ == '__main__':
     for fname in FILES:
-        if not os.path.exists(fname):
-            print(fname, 'yok, atlandi')
-            continue
-        s = io.open(fname, encoding='utf-8').read()
-        n = 0
-        for a, b in REPS:
-            c = s.count(a)
-            if c:
-                s = s.replace(a, b)
-                n += c
-        io.open(fname, 'w', encoding='utf-8', newline='').write(s)
-        print(fname, 'degisim:', n)
+        patch_file(fname, silent_if_missing=(fname in OPTIONAL_FILES))
+    patch_daemon(ignore_perm=True)
     patch_claude_code()
     patch_openai_codex()

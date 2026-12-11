@@ -13,6 +13,8 @@ import sys
 import re
 import glob
 import json
+import shutil
+from concurrent.futures import ThreadPoolExecutor
 
 DEFAULT_MOLTEN_APP = r"C:\Program Files\cursor\resources\app"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -131,7 +133,6 @@ MOLTEN_REPLACEMENTS = [
     ('`New Side Chat`', '`Yeni Yan Sohbet`'),
     ('`Discard Changes`', '`Değişiklikleri Geri Al`'),
     ('`Discard All Changes`', '`Tüm Değişiklikleri Geri Al`'),
-    ('`Discard`', '`Vazgeç`'),
 
     # Kullanıcı Ekran Görüntüsü Düzeltmeleri (13.11.2026)
     ('label:`Task Sent`', 'label:`Görev Gönderildi`'),
@@ -143,12 +144,9 @@ MOLTEN_REPLACEMENTS = [
     ('`Start voice chat`', '`Sesli sohbeti başlat`'),
     ('`Voice chat`', '`Sesli sohbet`'),
     ('`Talk with your agents out loud. Turn this off to hide voice chat everywhere you use Cursor.`', "`Ajanlarınızla sesli konuşun. Cursor'ı kullandığınız her yerde sesli sohbeti gizlemek için bunu kapatın.`"),
-    ('`Board`', '`Pano`'),
-    ('`List`', '`Liste`'),
     ('`Library`', '`Kitaplık`'),
     ('`Invite teammates to this project`', '`Takım arkadaşlarını bu projeye davet et`'),
     ('`Invite teammates`', '`Takım arkadaşlarını davet et`'),
-    ('`Owner`', '`Sahip`'),
 
     # Cursor 3.30.8 Menü ve Buton Kuralları
     ('label:`&&Undo`', 'label:`&&Geri Al`'),
@@ -194,15 +192,12 @@ MOLTEN_REPLACEMENTS = [
     ('`Default chooses an Explore model based on availability and cost`', '`Varsayılan, kullanılabilirlik ve maliyete göre bir Keşfet modeli seçer`'),
     ('`Model overrides will only be used in Max Mode`', '`Model geçersiz kılmaları yalnızca Maks Modunda kullanılacaktır`'),
 
-    ("`Approve`", "`Onayla`"),
-    ("`Approved`", "`Onaylandı`"),
     ("`Approve MCP tool`", "`MCP aracını onayla`"),
     ("`Approve file deletion`", "`Dosya silmeyi onayla`"),
     ("`Approve file edit`", "`Dosya düzenlemeyi onayla`"),
     ("`Approve pending action`", "`Bekleyen eylemi onayla`"),
     ("`Approve terminal command`", "`Terminal komutunu onayla`"),
     ("`Allow all`", "`Tümüne izin ver`"),
-    ("`Allow`", "`İzin Ver`"),
     ("`Allow Members to Publish`", "`Üyelerin Yayınlamasına İzin Ver`"),
     ("`Allow PR Approval`", "`PR Onayına İzin Ver`"),
     ("`Allowlist Options`", "`İzin Listesi Seçenekleri`"),
@@ -451,15 +446,6 @@ MOLTEN_REPLACEMENTS = [
     ("Send, receive, and search chat messages.", "Sohbet mesajlarını gönderin, alın ve arayın."),
     ("Slack AI tools for users and developers: interact with messages, channels, and workflows.", "Kullanıcılar ve geliştiriciler için Slack yapay zekâ araçları: mesajlar, kanallar ve iş akışlarıyla etkileşim kurun."),
 
-    # === Molten Update Menü Enum Key Koruması & Onarımı (window-frame G[t.label] -> .id TypeError önlemi) ===
-    ('label:`Güncellemeleri &&Denetle...`,enabled:!0', 'label:`Check for &&Updates...`,enabled:!0'),
-    ('label:`Güncelleştirmeler Denetleniyor…`,enabled:!1', 'label:`Checking for Updates...`,enabled:!1'),
-    ('label:`Güncellemeyi &&İndir`,enabled:!0', 'label:`D&&ownload Update`,enabled:!0'),
-    ('label:`Güncelleştirme İndiriliyor…`,enabled:!1', 'label:`Downloading Update...`,enabled:!1'),
-    ('label:`Güncelleştirme Yükleniyor…`,enabled:!1', 'label:`Installing Update...`,enabled:!1'),
-    ('e.downloaded===!0?`Güncellemeyi &&Yükle`:`Güncellemek için &&Yeniden Başlat`', 'e.downloaded===!0?`Install &&Update`:`Restart to &&Update`'),
-    ('let n=G[t.label];', 'let n=G[t.label]??{id:t.label};'),
-
     # === Molten Sohbet Turu Eylemleri & Çalışma Grubu (startup-packages) ===
     ('workedFor:e=>`Worked for ${e}`,reply:`Reply`', 'workedFor:e=>`${e} boyunca çalıştı`,reply:`Yanıtla`'),
     ('thumbsUp:`Thumbs up`,thumbsDown:`Thumbs down`', 'thumbsUp:`Beğen`,thumbsDown:`Beğenme`'),
@@ -496,6 +482,46 @@ MOLTEN_REPLACEMENTS = [
     ('`This marketplace and its access settings will be removed. The source repository won\'t be affected.`',
      '`Bu pazar yeri ve erişim ayarları kaldırılacak. Kaynak depo bundan etkilenmez.`'),
 ]
+
+
+_MOLTEN_REP_UNSAFE_BEFORE_RE = re.compile(
+    r'(?:\._\(\s*|===|!==|\bcase\s*|\b(?:sQ|XZ)\(\s*|\bid:\s*|\.get\(\s*|\.has\(\s*)$'
+)
+_MOLTEN_REP_UNSAFE_AFTER_RE = re.compile(r'^\s*(?:===|!==)')
+
+
+def _apply_molten_replacements(content):
+    hits = 0
+    for old_s, new_s in MOLTEN_REPLACEMENTS:
+        if old_s not in content:
+            continue
+        if old_s.startswith("`"):
+            out = []
+            last = 0
+            start = 0
+            olen = len(old_s)
+            while True:
+                idx = content.find(old_s, start)
+                if idx == -1:
+                    break
+                before = content[max(0, idx - 16):idx]
+                after = content[idx + olen:min(len(content), idx + olen + 8)]
+                if _MOLTEN_REP_UNSAFE_BEFORE_RE.search(before) or _MOLTEN_REP_UNSAFE_AFTER_RE.match(after):
+                    start = idx + olen
+                    continue
+                out.append(content[last:idx])
+                out.append(new_s)
+                hits += 1
+                last = idx + olen
+                start = last
+            if last > 0:
+                out.append(content[last:])
+                content = "".join(out)
+        else:
+            c = content.count(old_s)
+            content = content.replace(old_s, new_s)
+            hits += c
+    return content, hits
 
 
 _AST_MODEL_DESCS = {
@@ -580,150 +606,101 @@ def _build_tr_ast_js(fn_name, arg1, arg2, arg3):
     )
 
 
-MOLTEN_REGEX_REPS = [
-    # Mikrofon aygıt etiketleri: "Default - ..." -> "Varsayılan - ...", "Communications - ..." -> "İletişim - ..."
-    (re.compile(r'label:([a-zA-Z0-9_$]+)\.label\|\|`Microphone \$\{([a-zA-Z0-9_$]+)\+1\}`'),
-     r'label:(\1.label?\1.label.replace(/^Default - /,"Varsayılan - ").replace(/^Communications - /,"İletişim - "):`Mikrofon ${\2+1}`)'),
-    # Depo seçici alt menü arama kutuları
-    (re.compile(r'placeholder:`Search \$\{([a-zA-Z0-9_$]+)\}\.\.\.`'),
-     r'placeholder:`Bu Bilgisayarda ara...`'),
-    (re.compile(r'`Search \$\{([a-zA-Z0-9_$]+)\.plural\}\.\.\.`'),
-     r'`${\1.plural} içinde ara...`'),
-    # Proje başlığı alt açıklaması: "Tracks the decisions, agent work, and follow-through needed to move X forward."
-    (re.compile(r'`Tracks the decisions, agent work, and follow-through needed to move \$\{([a-zA-Z0-9_$]+)\} forward\.`'),
-     r'`${\1} projesini ileriye taşımak için gereken kararları, ajan çalışmalarını ve takipleri izler.`'),
-    # Tarih ayracı: "Today ${...}" -> "Bugün ${...}"
-    (re.compile(r'\?`Today \$\{([a-zA-Z0-9_$]+)\}`:'),
-     r'?`Bugün ${\1}`:'),
-    # Klasör ekleme: "Add folder on ${...}" -> "${...} üzerinde klasör ekle"
-    (re.compile(r'l=`Add folder on \$\{([a-zA-Z0-9_$]+)\}`'),
-     r'l=`${\1} üzerinde klasör ekle`'),
-    (re.compile(r'`Add folder on \$\{([a-zA-Z0-9_$]+)\}`'),
-     r'`${\1} üzerinde klasör ekle`'),
-    # Yeni Ajan Şablonları: "New Agent in ${...}" -> "${...} içinde Yeni Ajan"
-    (re.compile(r'content:`New Agent in \$\{([a-zA-Z0-9_$]+)\.label\}`'),
-     r'content:`${\1.label} içinde Yeni Ajan`'),
-    (re.compile(r'content:`New Agent in \$\{([a-zA-Z0-9_$]+)\}`'),
-     r'content:`${\1} içinde Yeni Ajan`'),
-    (re.compile(r':`New Agent in \$\{([a-zA-Z0-9_$]+)\}`'),
-     r':`${\1} içinde Yeni Ajan`'),
-    # Eklenti Yönetimi "Done" / "Edit" butonu: children:l?`Done`:`Edit` -> children:l?`Bitti`:`Düzenle`
-    (re.compile(r'children:([a-zA-Z0-9_$]+)\?`Done`:`Edit`'),
-     r'children:\1?`Bitti`:`Düzenle`'),
-    (re.compile(r'children:([a-zA-Z0-9_$]+)\?"Done":"Edit"'),
-     r'children:\1?"Bitti":"Düzenle"'),
-    # Uzak makine arama eşleşmesi
-    (re.compile(r'`No remote machines match "\$\{([a-zA-Z0-9_$]+)\}"\.`'),
-     r'`"${\1}" ile eşleşen uzak makine yok.`'),
-    (re.compile(r'`No remote machines match \u201C\$\{([a-zA-Z0-9_$]+)\}\u201D\.`'),
-     '`“${\\1}” ile eşleşen uzak makine yok.`'),
-    # Kullanım yüzdesi: children:[x,`% used`] -> children:[`%`,x,` kullanıldı`]
-    (re.compile(r'children:\[([^\]\[]+?),`% used`\]'),
-     r'children:[`%`,\1,` kullanıldı`]'),
-    # Guncelleme butonu minifier-bagimsiz ve kismi-yama uyumlu kurallar
-    (re.compile(r'([a-zA-Z0-9_$]+)=`Update`,([a-zA-Z0-9_$]+)=([a-zA-Z0-9_$]+)\.switchesApp\?'),
-     r'\1=`Güncelle`,\2=\3.switchesApp?'),
-    (re.compile(r'if\(([a-zA-Z0-9_$]+)\)\{([a-zA-Z0-9_$]+)=`Updating`,([a-zA-Z0-9_$]+)='),
-     r'if(\1){\2=`Güncelleniyor`,\3='),
-    (re.compile(r'else if\(([a-zA-Z0-9_$]+)\)\{([a-zA-Z0-9_$]+)=`Installing`,([a-zA-Z0-9_$]+)='),
-     r'else if(\1){\2=`Yükleniyor`,\3='),
-    (re.compile(r'([a-zA-Z0-9_$]+)\.switchesApp\?`Update: restart \$\{([a-zA-Z0-9_$]+)\}`:`Update: restart \$\{\2\} to install`'),
-     r'\1.switchesApp?`Güncelle: ${\2} uygulamasını yeniden başlatın`:`Güncelle: yüklemek için ${\2} uygulamasını yeniden başlatın`'),
-    (re.compile(r'`Updating: \$\{([a-zA-Z0-9_$]+)\} restarts when the update is ready`'),
-     r'`Güncelleniyor: güncelleme hazır olduğunda ${\1} yeniden başlatılır`'),
-    (re.compile(r'([a-zA-Z0-9_$]+)\.switchesApp\?`Restarting \$\{([a-zA-Z0-9_$]+)\}`:`Installing update`'),
-     r'\1.switchesApp?`${\2} yeniden başlatılıyor`:`Güncelleme yükleniyor`'),
-    (re.compile(r'`Restarting \$\{([a-zA-Z0-9_$]+)\}`'),
-     r'`${\1} yeniden başlatılıyor`'),
-    (re.compile(r'return\s*`Restart to update`'),
-     r'return`Yeniden başlatarak güncelle`'),
-    # Ayarlar duzeyi listesi minifier-bagimsiz kural
-    (re.compile(r'\[\{value:`low`,label:`Low`\},\{value:`medium`,label:`Medium`\},\{value:`high`,label:`High`\}\]'),
-     r'[{value:`low`,label:`Düşük`},{value:`medium`,label:`Orta`},{value:`high`,label:`Yüksek`}]'),
-    # Sol alt ayarlar dugmesi (fe=`Settings`)
-    (re.compile(r'([a-zA-Z0-9_$]+)=`Settings`,([a-zA-Z0-9_$]+)=([a-zA-Z0-9_$]+)\?`Close \$\{\1\}`:\1'),
-     r'\1=`Ayarlar`,\2=\3?`Ayarları Kapat`:\1'),
-    # Çalışan Modeli Özeti: children:[`New workers use `,v,w]
-    (re.compile(r'children:\[`New workers use `,([^\]\[]+)\]'),
-     r'children:[`Yeni çalışanlar `,\1,` kullanır`]'),
-    # Kısa süre formatlayıcı TB(e) (startup-packages)
-    (re.compile(r'if\(([a-zA-Z0-9_$]+)<1e3\)return`1s`;if\(([a-zA-Z0-9_$]+)<60\)return`\$\{\2\}s`;if\(\2>=3600\)\{let ([a-zA-Z0-9_$]+)=Math\.floor\(\2/3600\),([a-zA-Z0-9_$]+)=Math\.floor\(\2%3600/60\);return \4>0\?`\$\{\3\}h \$\{\4\}m`:`\$\{\3\}h`\}let ([a-zA-Z0-9_$]+)=Math\.floor\(\2/60\),([a-zA-Z0-9_$]+)=\2%60;return \6>0\?`\$\{\5\}m \$\{\6\}s`:`\$\{\5\}m`'),
-     r'if(\1<1e3)return`1sn`;if(\2<60)return`${\2}sn`;if(\2>=3600){let \3=Math.floor(\2/3600),\4=Math.floor(\2%3600/60);return \4>0?`${\3}sa ${\4}dk`:`${\3}sa`}let \5=Math.floor(\2/60),\6=\2%60;return \6>0?`${\5}dk ${\6}sn`:`${\5}dk`'),
-    # Model parametresi özet etiketi aZ(...) (startup-shared: High/Medium/No Thinking/Fast)
-    (re.compile(r'return ([a-zA-Z0-9_$]+)\?\.displayName!==void 0&&\1\.displayName\.trim\(\)!==``\?\1\.displayName:([a-zA-Z0-9_$]+)===`true`\?([a-zA-Z0-9_$]+)\.name:\2\b(?!;)'),
+# (guard_substr, compiled_regex, replacement)
+MOLTEN_GUARDED_REGEX_REPS = [
+    # Model parametresi özet etiketi (startup-shared: High/Medium/No Thinking/Fast)
+    ("displayName",
+     re.compile(r'return ([a-zA-Z0-9_$]+)\?\.displayName!==void 0&&\1\.displayName\.trim\(\)!==``\?\1\.displayName:([a-zA-Z0-9_$]+)===`true`\?([a-zA-Z0-9_$]+)\.name:\2\b(?!;)'),
      r'let __trM={Context:`Bağlam`,Effort:`Düşünme Düzeyi`,Fast:`Hızlı`,Reasoning:`Muhakeme`,Speed:`Hız`,"No Thinking":`Düşünme Yok`,None:`Yok`,Minimal:`En Az`,Low:`Düşük`,Medium:`Orta`,High:`Yüksek`,"Extra High":`Çok Yüksek`,Max:`Maks`,Default:`Varsayılan`,Standard:`Standart`},__trV=\1?.displayName!==void 0&&\1.displayName.trim()!==``?\1.displayName:\2===`true`?\3.name:\2;return __trM[__trV]??__trV'),
-    # ModelPicker parametre ad/değer çevirisi (fn dropdownları; model adı & tooltip ModelPickerMarkdownNodes AST katmanında çevrilir)
-    (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{let ([a-zA-Z0-9_$]+)=\[\];for\(let ([a-zA-Z0-9_$]+) of \2\)\{let ([a-zA-Z0-9_$]+)=\5\.parameterType\?\.booleanParameter;if\(\6!==void 0\)\{let ([a-zA-Z0-9_$]+)=\6\.values!==void 0&&\6\.values\.length>0\?\6\.values:\[\{value:`true`\},\{value:`false`\}\];\4\.push\(\{kind:`boolean`,id:\5\.id,name:\5\.name,markdownTooltip:\5\.markdownTooltip,values:\7\.map\([a-zA-Z0-9_$]+=>\(\{value:[a-zA-Z0-9_$]+\.value,displayName:[a-zA-Z0-9_$]+\.displayName\?\?\([a-zA-Z0-9_$]+\.value===`true`\?\3\.on:\3\.off\),blockedByAdminAllowlist:[a-zA-Z0-9_$]+\.blockedByAdminAllowlist\}\)\)\}\);continue\}let ([a-zA-Z0-9_$]+)=\5\.parameterType\?\.enumParameter;\8!==void 0&&\4\.push\(\{kind:`enum`,id:\5\.id,name:\5\.name,markdownTooltip:\5\.markdownTooltip,values:\8\.values\.map\([a-zA-Z0-9_$]+=>\(\{value:[a-zA-Z0-9_$]+\.value,displayName:[a-zA-Z0-9_$]+\.displayName\?\?[a-zA-Z0-9_$]+\.value,markdownTooltip:[a-zA-Z0-9_$]+\.markdownTooltip,modelPickerBadges:[a-zA-Z0-9_$]+\.modelPickerBadges,blockedByAdminAllowlist:[a-zA-Z0-9_$]+\.blockedByAdminAllowlist\}\)\)\}\)\}return \4\}'),
+    # ModelPicker fallback labels (Ee) & parametre dropdownları (fn)
+    ("restoreDefaultParameters",
+     re.compile(r'([a-zA-Z0-9_$]+)=\{searchPlaceholder:`Search models`,noModelsFound:`No models found`,modelSelection:`Model selection`,countOptions:`Count options`,restoreDefaultParameters:`Restore default parameters`,editParameters:`Edit`\}'),
+     r'\1={searchPlaceholder:`Modellerde ara`,noModelsFound:`Model bulunamadı`,modelSelection:`Model seçimi`,countOptions:`Sayı seçenekleri`,restoreDefaultParameters:`Varsayılan parametreleri geri yükle`,editParameters:`Düzenle`}'),
+    ("blockedByAdminAllowlist",
+     re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{let ([a-zA-Z0-9_$]+)=\[\];for\(let ([a-zA-Z0-9_$]+) of \2\)\{let ([a-zA-Z0-9_$]+)=\5\.parameterType\?\.booleanParameter;if\(\6!==void 0\)\{let ([a-zA-Z0-9_$]+)=\6\.values!==void 0&&\6\.values\.length>0\?\6\.values:\[\{value:`true`\},\{value:`false`\}\];\4\.push\(\{kind:`boolean`,id:\5\.id,name:\5\.name,markdownTooltip:\5\.markdownTooltip,values:\7\.map\([a-zA-Z0-9_$]+=>\(\{value:[a-zA-Z0-9_$]+\.value,displayName:[a-zA-Z0-9_$]+\.displayName\?\?\([a-zA-Z0-9_$]+\.value===`true`\?\3\.on:\3\.off\),blockedByAdminAllowlist:[a-zA-Z0-9_$]+\.blockedByAdminAllowlist\}\)\)\}\);continue\}let ([a-zA-Z0-9_$]+)=\5\.parameterType\?\.enumParameter;\8!==void 0&&\4\.push\(\{kind:`enum`,id:\5\.id,name:\5\.name,markdownTooltip:\5\.markdownTooltip,values:\8\.values\.map\([a-zA-Z0-9_$]+=>\(\{value:[a-zA-Z0-9_$]+\.value,displayName:[a-zA-Z0-9_$]+\.displayName\?\?[a-zA-Z0-9_$]+\.value,markdownTooltip:[a-zA-Z0-9_$]+\.markdownTooltip,modelPickerBadges:[a-zA-Z0-9_$]+\.modelPickerBadges,blockedByAdminAllowlist:[a-zA-Z0-9_$]+\.blockedByAdminAllowlist\}\)\)\}\)\}return \4\}'),
      r'const __trP=s=>{if(typeof s!=="string")return s;const m={Context:`Bağlam`,Effort:`Düşünme Düzeyi`,Fast:`Hızlı`,Reasoning:`Muhakeme`,Speed:`Hız`,"No Thinking":`Düşünme Yok`,None:`Yok`,Minimal:`En Az`,Low:`Düşük`,Medium:`Orta`,High:`Yüksek`,"Extra High":`Çok Yüksek`,Max:`Maks`,Default:`Varsayılan`,Standard:`Standart`,Auto:`Otomatik`};if(m[s])return m[s];return s.replace(/ (No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard)$/,(_,k)=>m[k]?" "+m[k]:_)};function \1(\2,\3){let \4=[];for(let \5 of \2){let \6=\5.parameterType?.booleanParameter;if(\6!==void 0){let \7=\6.values!==void 0&&\6.values.length>0?\6.values:[{value:`true`},{value:`false`}];\4.push({kind:`boolean`,id:\5.id,name:__trP(\5.name),markdownTooltip:\5.markdownTooltip,values:\7.map(_v=>({value:_v.value,displayName:__trP(_v.displayName??(_v.value===`true`?\3.on:\3.off)),blockedByAdminAllowlist:_v.blockedByAdminAllowlist}))});continue}let \8=\5.parameterType?.enumParameter;\8!==void 0&&\4.push({kind:`enum`,id:\5.id,name:__trP(\5.name),markdownTooltip:\5.markdownTooltip,values:\8.values.map(_v=>({value:_v.value,displayName:__trP(_v.displayName??_v.value),markdownTooltip:_v.markdownTooltip,modelPickerBadges:_v.modelPickerBadges,blockedByAdminAllowlist:_v.blockedByAdminAllowlist}))})}return \4}'),
-    # startup-packages k_(e,t): duz stringlerde ve t.values alanlarinda i18n._(t) cevirisini dener (Plan & Usage kartlari vb.)
-    (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{return typeof \3==`string`\?\3:\2\._\(\3\)\}'),
-     lambda m: (
-         f"function {m.group(1)}({m.group(2)},{m.group(3)}){{"
-         f"if(typeof {m.group(3)}==`string`){{let __tr={m.group(2)}._({m.group(3)});return __tr!=={m.group(3)}?__tr:{m.group(3)}}}"
-         f"if({m.group(3)}&&typeof {m.group(3)}==`object`&&{m.group(3)}.values&&typeof {m.group(3)}.values==`object`){{"
-         f"let __nv={{}},__ch=!1;for(let [__k,__v] of Object.entries({m.group(3)}.values)){{"
-         f"if(typeof __v==`string`){{let __tv={m.group(2)}._(__v);if(__tv!==__v){{__nv[__k]=__tv;__ch=!0;continue}}}}"
-         f"__nv[__k]=__v}}if(__ch)return {m.group(2)}._({{...{m.group(3)},values:__nv}})}}"
-         f"return {m.group(2)}._({m.group(3)})}}"
-     )),
-    # view-BDLebnzW Ul() ve Pro+ karti: title ve price icin xe(i18n, ...) kullan
-    (re.compile(r'=([a-zA-Z0-9_$]+)===null\?([a-zA-Z0-9_$]+):\(0,([a-zA-Z0-9_$]+)\.jsxs\)\(`span`,\{className:`([^`]+)`,children:\[\(0,\3\.jsx\)\(`span`,\{children:\2\}\),'),
-     r'=\1===null?xe(c,\2):(0,\3.jsxs)(`span`,{className:`\4`,children:[(0,\3.jsx)(`span`,{children:xe(c,\2)}),'),
-    (re.compile(r'([a-zA-Z0-9_$]+)\.price\?\(0,([a-zA-Z0-9_$]+)\.jsx\)\(`span`,\{([^{}]+),children:\1\.price\}\)'),
-     r'\1.price?(0,\2.jsx)(`span`,{\3,children:xe(o,\1.price)})'),
-    # startup-packages ham goreceli zaman formatlayicilari (ago, now, d, mo, y)
-    (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{return \3\?`\$\{\2\} ago`:\2\}'),
+    # startup-packages & relativeTimeLabel göreceli zaman formatlayıcıları
+    (" ago`",
+     re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{return \3\?`\$\{\2\} ago`:\2\}'),
      r'function \1(\2,\3){return \3?`${\2} önce`:\2}'),
-    (re.compile(r'nowLabel:([a-zA-Z0-9_$]+)=`now`'),
+    ("nowLabel",
+     re.compile(r'nowLabel:([a-zA-Z0-9_$]+)=`now`'),
      r'nowLabel:\1=`şimdi`'),
-    (re.compile(r'\$\{([a-zA-Z0-9_$]+)\}s`,([a-zA-Z0-9_$]+)\):([a-zA-Z0-9_$]+);if\(([a-zA-Z0-9_$]+)<([a-zA-Z0-9_$]+)\)return ([a-zA-Z0-9_$]+)\(`\$\{Math\.floor\(\4/([a-zA-Z0-9_$]+)\)\}m`,\2\);if\(\4<([a-zA-Z0-9_$]+)\)return \6\(`\$\{Math\.floor\(\4/\5\)\}h`,\2\);'),
-     r'${\1}sn`,\2):\3;if(\4<\5)return \6(`${Math.floor(\4/\7)}dk`,\2);if(\4<\8)return \6(`${Math.floor(\4/\5)}sa`,\2);'),
-    (re.compile(r':([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)<([a-zA-Z0-9_$]+)\?`\$\{([a-zA-Z0-9_$]+)\}d`:\2<([a-zA-Z0-9_$]+)\?`\$\{Math\.floor\(\2/\3\)\}mo`:`\$\{Math\.floor\(\2/\5\)\}y`,([a-zA-Z0-9_$]+)\)'),
-     r':\1(\2<\3?`${\4}g`:\2<\5?`${Math.floor(\2/\3)}ay`:`${Math.floor(\2/\5)}y`,\6)'),
-    (re.compile(r'if\(([a-zA-Z0-9_$]+)<60\)return`\$\{\1\}m`;let ([a-zA-Z0-9_$]+)=Math\.floor\(\1/60\);if\(\2<24\)return`\$\{\2\}h`;let ([a-zA-Z0-9_$]+)=Math\.floor\(\2/24\);return \3<30\?`\$\{\3\}d`:\3<365\?`\$\{Math\.floor\(\3/30\)\}mo`:`\$\{Math\.floor\(\3/365\)\}y`'),
+    ("minute:`m`,hour:`h`,day:`d`",
+     re.compile(r'\{minute:`m`,hour:`h`,day:`d`,month:`mo`,year:`y`\}'),
+     r'{minute:`dk`,hour:`sa`,day:`g`,month:`ay`,year:`y`}'),
+    ("Math.floor",
+     re.compile(r'if\(([a-zA-Z0-9_$]+)<60\)return`\$\{\1\}m`;let ([a-zA-Z0-9_$]+)=Math\.floor\(\1/60\);if\(\2<24\)return`\$\{\2\}h`;let ([a-zA-Z0-9_$]+)=Math\.floor\(\2/24\);return \3<30\?`\$\{\3\}d`:\3<365\?`\$\{Math\.floor\(\3/30\)\}mo`:`\$\{Math\.floor\(\3/365\)\}y`'),
      r'if(\1<60)return`${\1}dk`;let \2=Math.floor(\1/60);if(\2<24)return`${\2}sa`;let \3=Math.floor(\2/24);return \3<30?`${\3}g`:\3<365?`${Math.floor(\3/30)}ay`:`${Math.floor(\3/365)}y`'),
-    # startup-shared je detail string fallback cevirisi
-    (re.compile(r'detail:([a-zA-Z0-9_$]+)===null\?([a-zA-Z0-9_$]+)\?\.detail:void 0,label:\1===null\?\2\?\.label\?\?\(0,([a-zA-Z0-9_$]+)\.jsx\)\(([a-zA-Z0-9_$]+),\{text:([a-zA-Z0-9_$]+)\}\):\(0,\3\.jsx\)\(\4,\{text:\1\}\)'),
+    # startup-shared detail string fallback çevirisi
+    ("detail:",
+     re.compile(r'detail:([a-zA-Z0-9_$]+)===null\?([a-zA-Z0-9_$]+)\?\.detail:void 0,label:\1===null\?\2\?\.label\?\?\(0,([a-zA-Z0-9_$]+)\.jsx\)\(([a-zA-Z0-9_$]+),\{text:([a-zA-Z0-9_$]+)\}\):\(0,\3\.jsx\)\(\4,\{text:\1\}\)'),
      r'detail:\1===null?(typeof \2?.detail===`string`?({Fast:`Hızlı`,High:`Yüksek`,Medium:`Orta`,Low:`Düşük`,Max:`Maks`,Minimal:`En Az`,Default:`Varsayılan`,Standard:`Standart`,"No Thinking":`Düşünme Yok`,"Extra High":`Çok Yüksek`}[\2.detail]??\2.detail):\2?.detail):void 0,label:\1===null?\2?.label??(0,\3.jsx)(\4,{text:\5}):(0,\3.jsx)(\4,{text:\1})'),
-    # ModelPickerMarkdownNodes AST yaprak ceviricisi (trigger + model listesi + tooltip HTML/Markdown AST bozmadan cevirir)
-    (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{if\(typeof \2==`string`\)return \2;'),
+    # ModelPickerMarkdownNodes AST yaprak çeviricisi
+    ("==`string`)return ",
+     re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{if\(typeof \2==`string`\)return \2;'),
      lambda m: _build_tr_ast_js(m.group(1), m.group(2), m.group(3), m.group(4))),
-    # automationModelDisplayName tablodaki model varyant sonekleri (Grok 4.7 High Fast -> Grok 4.7 Yuksek Hizli)
-    (re.compile(r'function \$\(([a-zA-Z0-9_$]+)\)\{return \1\.replace\(/<\[\^>\]\*>/g,``\)\.replace\(/\:icon-\[\^:\]\+:/g,``\)\.replace\(([a-zA-Z0-9_$]+),``\)\.replace\(/\\s\+/g,` `\)\.trim\(\)\}'),
+    # automationModelDisplayName tablodaki model varyant sonekleri
+    (":icon-[^:]+:",
+     re.compile(r'function \$\(([a-zA-Z0-9_$]+)\)\{return \1\.replace\(/<\[\^>\]\*>/g,``\)\.replace\(/\:icon-\[\^:\]\+:/g,``\)\.replace\(([a-zA-Z0-9_$]+),``\)\.replace\(/\\s\+/g,` `\)\.trim\(\)\}'),
      lambda m: (
          "function __trAutoMod(s){if(typeof s!=='string')return s;const d={Fast:'Hızlı',High:'Yüksek',Medium:'Orta',Low:'Düşük',Max:'Maks',Minimal:'En Az',Default:'Varsayılan',Standard:'Standart',Auto:'Otomatik','No Thinking':'Düşünme Yok','Extra High':'Çok Yüksek'};"
          "return s.replace(/((?:^|\\s)(?:No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard))+$/g,x=>x.replace(/No Thinking|Extra High|High|Medium|Low|Fast|Max|Minimal|Default|Standard/g,k=>d[k]??k))}"
          f"function $({m.group(1)}){{return __trAutoMod({m.group(1)}.replace(/<[^>]*>/g,``).replace(/:icon-[^:]+:/g,``).replace({m.group(2)},``).replace(/\\s+/g,` `).trim())}}"
      )),
-    (re.compile(r'if\(([a-zA-Z0-9_$]+)!==``&&\1!==([a-zA-Z0-9_$]+)\)return \1\}return ([a-zA-Z0-9_$]+)\(\2\)'),
+    ("!==``&&",
+     re.compile(r'if\(([a-zA-Z0-9_$]+)!==``&&\1!==([a-zA-Z0-9_$]+)\)return \1\}return ([a-zA-Z0-9_$]+)\(\2\)'),
      r'if(\1!==``&&\1!==\2)return \1}return typeof __trAutoMod===`function`?__trAutoMod(\3(\2)):\3(\2)'),
     # AutomationRunSummaryDialog fallback şablonları
-    (re.compile(r'openSettings:`Cloud Agent Settings`\},summary:\{showing:([a-zA-Z0-9_$]+)=>`Showing \$\{\1\}`\}'),
-     r'openSettings:`Bulut Ajanı Ayarları`},summary:{showing:\1=>`${\1} öğe gösteriliyor`}'),
-    (re.compile(r'manage:`Manage`,manageAgent:([a-zA-Z0-9_$]+)=>`Manage \$\{\1\}`,enableAgent:([a-zA-Z0-9_$]+)=>`Enable \$\{\2\}`'),
+    ("Cloud Agent Settings",
+     re.compile(r'openSettings:`Cloud Agent Settings`'),
+     r'openSettings:`Bulut Ajanı Ayarları`'),
+    ("manageAgent",
+     re.compile(r'manage:`Manage`,manageAgent:([a-zA-Z0-9_$]+)=>`Manage \$\{\1\}`,enableAgent:([a-zA-Z0-9_$]+)=>`Enable \$\{\2\}`'),
      r'manage:`Yönet`,manageAgent:\1=>`${\1} Yönet`,enableAgent:\2=>`${\2} Etkinleştir`'),
-    (re.compile(r'pageShell:\{title:`Otomasyonlar`,filters:`Automation filters`\}'),
+    ("Automation filters",
+     re.compile(r'pageShell:\{title:`(?:Automations|Otomasyonlar)`,filters:`Automation filters`\}'),
      r'pageShell:{title:`Otomasyonlar`,filters:`Otomasyon filtreleri`}'),
-    # view-z0Iyaxw0 Özelleştir & Pazar Yeri fallback alanları
-    (re.compile(r'searchTab:\(\{tab:([a-zA-Z0-9_$]+),target:([a-zA-Z0-9_$]+)\}\)=>`Search \$\{\1\} for \$\{\2\}\.\.\.`'),
+    # view-CCIWbl6i Özelleştir & Pazar Yeri fallback alanları
+    ("searchTab",
+     re.compile(r'searchTab:\(\{tab:([a-zA-Z0-9_$]+),target:([a-zA-Z0-9_$]+)\}\)=>`Search \$\{\1\} for \$\{\2\}\.\.\.`'),
      r'searchTab:({tab:\1,target:\2})=>`${\2} için ${\1} ara...`'),
-    (re.compile(r'searchTargetWorkspaces:([a-zA-Z0-9_$]+)=>`\$\{\1\} Workspaces`'),
+    ("searchTargetWorkspaces",
+     re.compile(r'searchTargetWorkspaces:([a-zA-Z0-9_$]+)=>`\$\{\1\} Workspaces`'),
      r'searchTargetWorkspaces:\1=>`${\1} Çalışma Alanı`'),
-    (re.compile(r'browseMarketplaceButton:([a-zA-Z0-9_$]+)=>\(0,([a-zA-Z0-9_$]+)\.jsxs\)\(\2\.Fragment,\{children:\[`Browse`,\1\(` Marketplace`\)\]\}\)'),
+    ("browseMarketplaceButton",
+     re.compile(r'browseMarketplaceButton:([a-zA-Z0-9_$]+)=>\(0,([a-zA-Z0-9_$]+)\.jsxs\)\(\2\.Fragment,\{children:\[`Browse`,\1\(` Marketplace`\)\]\}\)'),
      r'browseMarketplaceButton:\1=>(0,\2.jsxs)(\2.Fragment,{children:[\1(`Pazar Yerine `),`Göz At`]})'),
-    (re.compile(r'uninstall:`Uninstall`,scopeTeam:`Team`,scopeProject:`Project`,scopePrivate:`Private`'),
+    # plugin-servers eklenti detay fallback alanları
+    ("scopeProject",
+     re.compile(r'uninstall:`Uninstall`,scopeTeam:`Team`,scopeProject:`Project`,scopePrivate:`Private`'),
      r'uninstall:`Kaldır`,scopeTeam:`Ekip`,scopeProject:`Proje`,scopePrivate:`Özel`'),
-    (re.compile(r'currentProject:`Current Project`,yourTeam:`Your Team`'),
+    ("Current Project",
+     re.compile(r'currentProject:`Current Project`,yourTeam:`Your Team`'),
      r'currentProject:`Geçerli Proje`,yourTeam:`Ekibiniz`'),
-    (re.compile(r'configure:`Configure`'),
+    ("configure:",
+     re.compile(r'configure:`Configure`'),
      r'configure:`Yapılandır`'),
-    (re.compile(r'addToCursor:`Add to Cursor`,imported:`Imported`,local:`Local`,extension:`Extension`'),
+    ("Add to Cursor",
+     re.compile(r'addToCursor:`Add to Cursor`,imported:`Imported`,local:`Local`,extension:`Extension`'),
      r'addToCursor:`Cursor\'a Ekle`,imported:`İçe Aktarıldı`,local:`Yerel`,extension:`Uzantı`'),
-    (re.compile(r'verified:`Verified`,verifiedByCursor:`Cursor Tarafından Doğrulandı`,website:`Website`,repository:`Repository`'),
+    ("Verified by Cursor",
+     re.compile(r'verified:`(?:Verified|Doğrulandı)`,verifiedByCursor:`Verified by Cursor`,website:`Website`,repository:`Repository`'),
      r'verified:`Doğrulandı`,verifiedByCursor:`Cursor Tarafından Doğrulandı`,website:`Web Sitesi`,repository:`Depo`'),
-    (re.compile(r'authenticate:`Authenticate`,connected:`Connected`,viewMore:([a-zA-Z0-9_$]+)=>`View \$\{\1\} More`,back:`Back`'),
+    ("authenticate:",
+     re.compile(r'authenticate:`Authenticate`,connected:`Connected`,viewMore:([a-zA-Z0-9_$]+)=>`View \$\{\1\} More`,back:`Back`'),
      r'authenticate:`Kimlik Doğrula`,connected:`Bağlı`,viewMore:\1=>`${\1} Tane Daha Gör`,back:`Geri`'),
 ]
+MOLTEN_REGEX_REPS = [(pat, rep) for _, pat, rep in MOLTEN_GUARDED_REGEX_REPS]
+
+# Yalnızca startup-packages-*.js üzerinde çalıştırılır (vim-status-*.js yan etkisini önler)
+_STARTUP_PKG_K_RE = re.compile(
+    r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)\{return typeof \3==`string`\?\3:\2\._\(\3\)\}'
+)
+# Yalnızca window-frame-*.js üzerinde null-safe guard uygular (Q anahtarlarını bozmaz)
+_WINDOW_FRAME_GUARD_RE = re.compile(
+    r'let ([a-zA-Z0-9_$]+)=([a-zA-Z0-9_$]+)\[([a-zA-Z0-9_$]+)\.label\];(?!\?\?)'
+)
 
 
 _TR_CHAR_RE = re.compile(r'[çğıöşüÇĞİÖŞÜ]')
@@ -777,7 +754,7 @@ _UI_PROP_NAMES_PAT = (
     r'(?:"aria-label")|\b(?:'
     r'ariaLabel|label|title|placeholder|tooltip|heading|header|subtitle|'
     r'emptyMessage|buttonLabel|primaryButtonLabel|secondaryButtonLabel|confirmLabel|'
-    r'cancelLabel|okLabel|message|detail|description|children|'
+    r'cancelLabel|okLabel|message|detail|description|children|text|'
     r'turnOn|turningOn|preparing|copyLink|copied|noApp|getApp|newCode|answering|openSettings|pairAnother|'
     r'[a-zA-Z0-9_]*(?:Label|Title|Description|Placeholder|Message|Text|Tooltip|Heading|Header|Subtitle|Hint|Prompt)'
     r')'
@@ -1063,8 +1040,8 @@ def patch_template_literals(content, tpl_dict=None):
     return content, hits[0]
 
 
-def _load_backtick_prop_maps():
-    bt_maps = []
+def _load_backtick_prop_dict():
+    bt_dict = {}
     tr2_pattern = os.path.join(BASE_DIR, "tr2", "m*.json")
     for f in sorted(glob.glob(tr2_pattern)):
         try:
@@ -1073,11 +1050,15 @@ def _load_backtick_prop_maps():
                 prop, old = k.split("\t", 1)
                 if any(c in old or c in v for c in ["`", "$", "\\", "\n", "\r"]):
                     continue
-                p_str = '"aria-label"' if prop == "aria-label" else prop
-                bt_maps.append((f"{p_str}:`{old}`", f"{p_str}:`{v}`"))
+                p_key = '"aria-label"' if prop == "aria-label" else prop
+                bt_dict[(p_key, old)] = v
         except Exception:
             pass
-    return bt_maps
+    return bt_dict
+
+
+def _load_backtick_prop_maps():
+    return [(f"{prop}:`{old}`", f"{prop}:`{val}`") for (prop, old), val in _load_backtick_prop_dict().items()]
 
 
 LOCALE_BUNDLE_RE = re.compile(
@@ -1413,57 +1394,317 @@ def patch_lingui_messages(content, unified_dict, tpl_dict=None):
     return content, mods
 
 
-def patch_molten_dir(molten_dir):
-    if not os.path.exists(molten_dir):
-        return 0, 0
-    bt_maps = _load_backtick_prop_maps()
-    unified_dict = _load_unified_en_tr_dict()
-    tpl_dict = _load_template_tr_dict()
-    total_files = 0
-    total_mods = 0
-    for fname in sorted(os.listdir(molten_dir)):
-        if not fname.endswith(".js") or LOCALE_BUNDLE_RE.match(fname):
-            continue
-        p = os.path.join(molten_dir, fname)
-        try:
-            with io.open(p, "r", encoding="utf-8") as f:
-                content = f.read()
-            if fname.startswith("messages.gen-"):
-                content, mods = patch_lingui_messages(content, unified_dict, tpl_dict)
-                if mods > 0:
-                    with io.open(p, "w", encoding="utf-8", newline="") as f:
-                        f.write(content)
-                    total_files += 1
-                    total_mods += mods
-                    print(f"[molten/{fname}] {mods} Lingui mesaji Turkcelestirildi.")
-                continue
-            mods = 0
-            for pat, rep in MOLTEN_REGEX_REPS:
-                content, c = pat.subn(rep, content)
-                mods += c
-            for old_s, new_s in MOLTEN_REPLACEMENTS:
-                if old_s in content:
-                    c = content.count(old_s)
-                    content = content.replace(old_s, new_s)
-                    mods += c
-            for old_s, new_s in bt_maps:
-                if old_s in content:
-                    c = content.count(old_s)
-                    content = content.replace(old_s, new_s)
-                    mods += c
-            if unified_dict:
-                prop_hits = [0]
-                def _repl_prop(m):
-                    prop, val = m.group(1), m.group(2)
-                    if (prop, val) in PROTECTED_PROP_LOGIC_PAIRS:
-                        return m.group(0)
-                    tr = unified_dict.get(val)
-                    if tr and tr != val:
-                        prop_hits[0] += 1
-                        return f"{prop}:`{tr}`"
-                    return m.group(0)
-                content = MOLTEN_PROP_BT_RE.sub(_repl_prop, content)
+def _imul32(a, b):
+    a &= 0xFFFFFFFF
+    b &= 0xFFFFFFFF
+    if a & 0x80000000:
+        a -= 0x100000000
+    if b & 0x80000000:
+        b -= 0x100000000
+    return (a * b) & 0xFFFFFFFF
 
+
+def _hash_char(v):
+    if v < 26:
+        return 65 + v
+    if v < 52:
+        return 71 + v
+    if v < 62:
+        return v - 4
+    return 45 if v == 62 else 95
+
+
+def _molten_hash_id(s):
+    """Molten startup-shared bfe(e) ile birebir uyumlu 6 karakterli mesaj kimligi uretir."""
+    t = (3735928559 ^ len(s)) & 0xFFFFFFFF
+    n = (1103547991 ^ len(s)) & 0xFFFFFFFF
+    for ch in s:
+        i = ord(ch)
+        t = _imul32(t ^ i, 2654435761)
+        n = _imul32(n ^ i, 1597334677)
+    t = (_imul32(t ^ (t >> 16), 2246822507) ^ _imul32(n ^ (n >> 13), 3266489909)) & 0xFFFFFFFF
+    n = (_imul32(n ^ (n >> 16), 2246822507) ^ _imul32(t ^ (t >> 13), 3266489909)) & 0xFFFFFFFF
+    return "".join(
+        chr(_hash_char(x))
+        for x in (
+            t & 63,
+            (t >> 6) & 63,
+            (t >> 12) & 63,
+            (t >> 18) & 63,
+            (t >> 24) & 63,
+            ((t >> 30) | ((n & 15) << 2)) & 63,
+        )
+    )
+
+
+_ICU_VAR_RE = re.compile(r'\{([a-zA-Z0-9_]+)(?:\s*,|\s*\})')
+_TAG_NUM_RE = re.compile(r'</?\d+>')
+
+
+def _extract_ast_vars_and_tags(ast):
+    vars_found = set()
+    tags_found = []
+
+    def _walk(nodes):
+        if not isinstance(nodes, list):
+            return
+        for node in nodes:
+            if isinstance(node, str):
+                tags_found.extend(_TAG_NUM_RE.findall(node))
+            elif isinstance(node, list) and node:
+                vars_found.add(node[0])
+                if len(node) >= 3 and isinstance(node[2], dict):
+                    for branch_nodes in node[2].values():
+                        _walk(branch_nodes)
+
+    _walk(ast)
+    return vars_found, sorted(tags_found)
+
+
+_DOC_I18N_MAP_RE = re.compile(
+    r'([a-zA-Z0-9_$]+=\{[^{}]*?([a-zA-Z0-9_$]+)\([`\'"]de[`\'"],new URL\([`\'"]\.\./i18n-locales/de\.json[`\'"],import\.meta\.url\)\.href\)[^{}]*?\})'
+)
+_KIT_LOCALES_MAP_RE = re.compile(
+    r'(new Map\(\[(?:\[[`\'"][a-zA-Z-]+[`\'"],new URL\([`\'"]\.\./kit-locales/[a-zA-Z-]+\.json[`\'"],import\.meta\.url\)\.href\](?:,\[[^\[\]]+\])*)\]\))'
+)
+_HOST_LOCALES_MAP_RE = re.compile(
+    r'([a-zA-Z0-9_$]+=\{(?:[^{}]*?require\(([a-zA-Z0-9_$]+)\.default\.join\(__dirname,"locales","[^"]+\.cjs"\)\)[^{}]*?)\})'
+)
+
+
+def _resolve_molten_dist(app_or_dist):
+    p = os.path.abspath(app_or_dist)
+    cand = os.path.join(p, "molten", "dist")
+    if os.path.isdir(cand):
+        return cand
+    if os.path.isdir(os.path.join(p, "renderer")) and os.path.isdir(os.path.join(p, "electron-main")):
+        return p
+    if (os.path.basename(p) == "assets"
+            and os.path.basename(os.path.dirname(p)) == "renderer"):
+        up2 = os.path.dirname(os.path.dirname(p))
+        if os.path.isdir(os.path.join(up2, "renderer")):
+            return up2
+    return cand
+
+
+def patch_molten_locales(app_dir=DEFAULT_MOLTEN_APP, source_dir=None):
+    """3.34.8 Molten i18n-locales, kit-locales ve electron-main/locales kataloglarini
+    guvenli ve idempotent bicimde enjekte eder; dil secicide Turkceyi etkinlestirir."""
+    molten_dist = _resolve_molten_dist(app_dir)
+    if not os.path.isdir(molten_dist):
+        return 0, 0
+
+    src_base = source_dir or BASE_DIR
+    changed_files = 0
+    total_ops = 0
+    assets_dir = os.path.join(molten_dist, "renderer", "assets")
+
+    # 1) renderer/i18n-locales/tr.json + document-*.js ke.tr kaydi (en.json temiz kalir)
+    i18n_src = os.path.join(src_base, "molten-i18n-tr.json")
+    i18n_dir = os.path.join(molten_dist, "renderer", "i18n-locales")
+    if os.path.exists(i18n_src) and os.path.isdir(i18n_dir):
+        tr_catalog = json.load(io.open(i18n_src, encoding="utf-8"))
+        if not isinstance(tr_catalog, dict):
+            raise ValueError(f"Gecersiz molten-i18n-tr.json bicimi: {i18n_src}")
+        tm_path = os.path.join(BASE_DIR, "molten-tm.json")
+        if os.path.exists(tm_path):
+            try:
+                tm_raw = json.load(io.open(tm_path, encoding="utf-8"))
+                for k, v in tm_raw.items():
+                    if not (isinstance(k, str) and isinstance(v, str) and k and v):
+                        continue
+                    ast = _compile_lingui_icu_to_ast(v)
+                    if not ast:
+                        continue
+                    src_vars = set(_ICU_VAR_RE.findall(k))
+                    ast_vars, ast_tags = _extract_ast_vars_and_tags(ast)
+                    if src_vars != ast_vars or sorted(_TAG_NUM_RE.findall(k)) != ast_tags:
+                        continue
+                    hid = _molten_hash_id(k)
+                    tr_catalog.setdefault(hid, ast)
+                    tr_catalog.setdefault(k, ast)
+            except Exception as exc:
+                print(f"[molten-locales] molten-tm.json uyari: {exc}")
+        dst_i18n = os.path.join(i18n_dir, "tr.json")
+        payload_i18n = json.dumps(tr_catalog, ensure_ascii=False, separators=(",", ":"))
+        old_i18n = io.open(dst_i18n, encoding="utf-8").read() if os.path.exists(dst_i18n) else None
+        if old_i18n != payload_i18n:
+            with io.open(dst_i18n, "w", encoding="utf-8", newline="") as f:
+                f.write(payload_i18n)
+            changed_files += 1
+            total_ops += len(tr_catalog)
+            print(f"[molten/i18n-locales/tr.json] {len(tr_catalog)} anahtar yazildi.")
+
+    if os.path.isdir(assets_dir):
+        for doc_p in sorted(glob.glob(os.path.join(assets_dir, "document-*.js"))):
+            s = io.open(doc_p, encoding="utf-8").read()
+            m_doc = _DOC_I18N_MAP_RE.search(s)
+            if m_doc and "../i18n-locales/tr.json" not in m_doc.group(1):
+                loader_fn = m_doc.group(2)
+                block = m_doc.group(1)
+                new_block = block[:-1] + f",tr:{loader_fn}(`tr`,new URL(`../i18n-locales/tr.json`,import.meta.url).href)}}"
+                s2 = s[:m_doc.start(1)] + new_block + s[m_doc.end(1):]
+                with io.open(doc_p, "w", encoding="utf-8", newline="") as f:
+                    f.write(s2)
+                changed_files += 1
+                total_ops += 1
+                print(f"[molten/{os.path.basename(doc_p)}] i18n-locales 'tr' kaydi eklendi.")
+
+    # 2) renderer/kit-locales/tr.json + kit-locales-*.js Map kaydi
+    kit_src = os.path.join(src_base, "molten-kit-tr.json")
+    kit_dir = os.path.join(molten_dist, "renderer", "kit-locales")
+    if os.path.exists(kit_src) and os.path.isdir(kit_dir):
+        dst_kit = os.path.join(kit_dir, "tr.json")
+        src_bytes = io.open(kit_src, "rb").read()
+        old_bytes = io.open(dst_kit, "rb").read() if os.path.exists(dst_kit) else None
+        if old_bytes != src_bytes:
+            shutil.copy2(kit_src, dst_kit)
+            changed_files += 1
+            total_ops += 1
+            print("[molten/kit-locales/tr.json] kopyalandi.")
+
+    if os.path.isdir(assets_dir):
+        for kit_p in sorted(glob.glob(os.path.join(assets_dir, "kit-locales-*.js"))):
+            s = io.open(kit_p, encoding="utf-8").read()
+            m_kit = _KIT_LOCALES_MAP_RE.search(s)
+            if m_kit and "../kit-locales/tr.json" not in m_kit.group(1):
+                block = m_kit.group(1)
+                new_block = block[:-2] + ",[`tr`,new URL(`../kit-locales/tr.json`,import.meta.url).href]])"
+                s2 = s[:m_kit.start(1)] + new_block + s[m_kit.end(1):]
+                with io.open(kit_p, "w", encoding="utf-8", newline="") as f:
+                    f.write(s2)
+                changed_files += 1
+                total_ops += 1
+                print(f"[molten/{os.path.basename(kit_p)}] kit-locales 'tr' kaydi eklendi.")
+
+    # 3) electron-main/locales/tr.cjs + electron-main/host.cjs uP.tr kaydi
+    main_src = os.path.join(src_base, "molten-main-tr.cjs")
+    main_locales_dir = os.path.join(molten_dist, "electron-main", "locales")
+    if os.path.exists(main_src) and os.path.isdir(main_locales_dir):
+        dst_main = os.path.join(main_locales_dir, "tr.cjs")
+        src_bytes = io.open(main_src, "rb").read()
+        old_bytes = io.open(dst_main, "rb").read() if os.path.exists(dst_main) else None
+        if old_bytes != src_bytes:
+            shutil.copy2(main_src, dst_main)
+            changed_files += 1
+            total_ops += 1
+            print("[molten/electron-main/locales/tr.cjs] kopyalandi.")
+
+    host_p = os.path.join(molten_dist, "electron-main", "host.cjs")
+    if os.path.exists(host_p):
+        s = io.open(host_p, encoding="utf-8").read()
+        m_host = _HOST_LOCALES_MAP_RE.search(s)
+        if m_host and '"locales","tr.cjs"' not in m_host.group(1):
+            path_mod = m_host.group(2)
+            block = m_host.group(1)
+            new_block = block[:-1] + f',tr:()=>require({path_mod}.default.join(__dirname,"locales","tr.cjs"))}}'
+            s2 = s[:m_host.start(1)] + new_block + s[m_host.end(1):]
+            with io.open(host_p, "w", encoding="utf-8", newline="") as f:
+                f.write(s2)
+            changed_files += 1
+            total_ops += 1
+            print("[molten/electron-main/host.cjs] 'tr' katalog kaydi eklendi.")
+
+    return changed_files, total_ops
+
+
+_SKIP_ASSET_PREFIXES = (
+    "emoji-messages.",
+    "messages-",
+    "icons-",
+    "_molten_emoji-catalog-json-",
+    "rolldown-runtime-",
+)
+
+
+def _should_skip_molten_asset(fname):
+    return (
+        not fname.endswith(".js")
+        or fname.startswith(_SKIP_ASSET_PREFIXES)
+        or bool(LOCALE_BUNDLE_RE.match(fname))
+    )
+
+
+_WORKER_STATE = {}
+
+
+def _init_molten_worker(bt_dict, unified_dict, tpl_dict):
+    _WORKER_STATE["bt_dict"] = bt_dict
+    _WORKER_STATE["unified_dict"] = unified_dict
+    _WORKER_STATE["tpl_dict"] = tpl_dict
+    try:
+        import patch_tool_labels as _ptl
+        _WORKER_STATE["tool_labels"] = _ptl
+    except Exception:
+        _WORKER_STATE["tool_labels"] = None
+
+
+def _patch_molten_worker_task(item):
+    p, fname = item
+    return _patch_single_molten_asset((
+        p,
+        fname,
+        _WORKER_STATE["bt_dict"],
+        _WORKER_STATE["unified_dict"],
+        _WORKER_STATE["tpl_dict"],
+        _WORKER_STATE["tool_labels"],
+    ))
+
+
+def _patch_single_molten_asset(args):
+    p, fname, bt_dict, unified_dict, tpl_dict, tool_labels_mod = args
+    try:
+        with io.open(p, "r", encoding="utf-8") as f:
+            content = f.read()
+        mods = 0
+
+        if fname.startswith("startup-packages-"):
+            def _repl_sp_k(m):
+                fn, i18n_v, arg_v = m.group(1), m.group(2), m.group(3)
+                return (
+                    f"function {fn}({i18n_v},{arg_v}){{"
+                    f"if(typeof {arg_v}==`string`){{let __tr={i18n_v}._({arg_v});return __tr!=={arg_v}?__tr:{arg_v}}}"
+                    f"if({arg_v}&&typeof {arg_v}==`object`&&{arg_v}.values&&typeof {arg_v}.values==`object`){{"
+                    f"let __nv={{}},__ch=!1;for(let [__k,__v] of Object.entries({arg_v}.values)){{"
+                    f"if(typeof __v==`string`){{let __tv={i18n_v}._(__v);if(__tv!==__v){{__nv[__k]=__tv;__ch=!0;continue}}}}"
+                    f"__nv[__k]=__v}}if(__ch)return {i18n_v}._({{...{arg_v},values:__nv}})}}"
+                    f"return {i18n_v}._({arg_v})}}"
+                )
+            content, c_k = _STARTUP_PKG_K_RE.subn(_repl_sp_k, content)
+            mods += c_k
+        elif fname.startswith("window-frame-"):
+            content, c_wf = _WINDOW_FRAME_GUARD_RE.subn(
+                r'let \1=\2[\3.label]??{id:\3.label};', content
+            )
+            mods += c_wf
+
+        for guard, pat, rep in MOLTEN_GUARDED_REGEX_REPS:
+            if guard and guard not in content:
+                continue
+            content, c = pat.subn(rep, content)
+            mods += c
+
+        content, c_rep = _apply_molten_replacements(content)
+        mods += c_rep
+
+        if unified_dict or bt_dict:
+            prop_hits = [0]
+
+            def _repl_prop(m):
+                prop, val = m.group(1), m.group(2)
+                if (prop, val) in PROTECTED_PROP_LOGIC_PAIRS:
+                    return m.group(0)
+                tr = bt_dict.get((prop, val)) if bt_dict else None
+                if not tr and unified_dict:
+                    tr = unified_dict.get(val)
+                if tr and tr != val:
+                    prop_hits[0] += 1
+                    return f"{prop}:`{tr}`"
+                return m.group(0)
+
+            content = MOLTEN_PROP_BT_RE.sub(_repl_prop, content)
+
+            if unified_dict:
                 def _repl_assign_bt(m):
                     op, val = m.group(1), m.group(2)
                     if _should_skip_assign(content, m, val):
@@ -1473,25 +1714,63 @@ def patch_molten_dir(molten_dir):
                         prop_hits[0] += 1
                         return f"{op}`{tr}`"
                     return m.group(0)
+
                 content = MOLTEN_ASSIGN_BT_RE.sub(_repl_assign_bt, content)
-                mods += prop_hits[0]
-            if tpl_dict:
-                content, c_tpl = patch_template_literals(content, tpl_dict)
-                mods += c_tpl
-            try:
-                import patch_tool_labels
-                content, c_tl = patch_tool_labels.patch_text(content)
-                mods += c_tl
-            except Exception as e_tl:
-                print(f"[molten/{fname}] patch_tool_labels uyari: {e_tl}")
-            if mods > 0:
-                with io.open(p, "w", encoding="utf-8", newline="") as f:
-                    f.write(content)
-                total_files += 1
-                total_mods += mods
-                print(f"[molten/{fname}] {mods} metin Turkcelestirildi.")
-        except Exception as e:
-            print(f"[molten/{fname}] Hata: {e}")
+            mods += prop_hits[0]
+
+        if tpl_dict and "${" in content:
+            content, c_tpl = patch_template_literals(content, tpl_dict)
+            mods += c_tpl
+
+        if tool_labels_mod is not None:
+            content, c_tl = tool_labels_mod.patch_text(content)
+            mods += c_tl
+
+        if mods > 0:
+            with io.open(p, "w", encoding="utf-8", newline="") as f:
+                f.write(content)
+        return fname, mods
+    except Exception as exc:
+        print(f"[molten/{fname}] Hata: {exc}")
+        return fname, 0
+
+
+def patch_molten_dir(molten_dir):
+    if not os.path.exists(molten_dir):
+        return 0, 0
+    locale_files, locale_ops = patch_molten_locales(molten_dir)
+    bt_dict = _load_backtick_prop_dict()
+    unified_dict = _load_unified_en_tr_dict()
+    tpl_dict = _load_template_tr_dict()
+
+    file_items = [
+        (os.path.join(molten_dir, fname), fname)
+        for fname in sorted(os.listdir(molten_dir))
+        if not _should_skip_molten_asset(fname)
+    ]
+    # Buyuk dosyalar once gonderilir (is yukunu cekirdeklere dengeli dagitir)
+    file_items.sort(key=lambda item: os.path.getsize(item[0]), reverse=True)
+
+    total_files = locale_files
+    total_mods = locale_ops
+    workers = min(8, max(2, os.cpu_count() or 4))
+
+    try:
+        import patch_tool_labels as _ptl
+    except Exception:
+        _ptl = None
+    tasks = [
+        (p, fname, bt_dict, unified_dict, tpl_dict, _ptl)
+        for p, fname in file_items
+    ]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(_patch_single_molten_asset, tasks))
+
+    for fname, mods in sorted(results, key=lambda x: x[0]):
+        if mods > 0:
+            total_files += 1
+            total_mods += mods
+            print(f"[molten/{fname}] {mods} metin Turkcelestirildi.")
     return total_files, total_mods
 
 

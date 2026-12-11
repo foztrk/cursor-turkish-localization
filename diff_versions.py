@@ -20,6 +20,8 @@ JS_TARGETS = [
     'workbench.desktop.main.js',
     'main.js',
     'workbench.anysphere-ui-automations.js',
+    'workbench.anysphere-ui.js',
+    'workbench.xai-commerce-prepaid.js',
 ]
 
 PROPS = (
@@ -167,38 +169,94 @@ def _extract_js_features(folder):
         fp = os.path.join(folder, fn)
         if not os.path.exists(fp):
             continue
-        text = io.open(fp, encoding='utf-8', errors='ignore').read()
+        _scan_js_file(fp, props, assigns, tpls, patch_molten)
 
-        for m in PROP_RE.finditer(text):
-            val = _decode_uesc(m.group(2))
-            if _is_clean_ui_text(val, multiword_required=False):
-                props.add(val)
-
-        for m in ASSIGN_RE.finditer(text):
-            before = text[max(0, m.start() - 48):m.start()]
-            if ASSIGN_SKIP_BEFORE_RE.search(before):
+    molten_assets_dir = os.path.join(folder, 'molten', 'dist', 'renderer', 'assets')
+    if os.path.isdir(molten_assets_dir):
+        for fname in sorted(os.listdir(molten_assets_dir)):
+            if patch_molten._should_skip_molten_asset(fname):
                 continue
-            after = text[m.end():min(len(text), m.end() + 8)]
-            if ASSIGN_SKIP_AFTER_RE.match(after):
-                continue
-            val = _decode_uesc(m.group(3))
-            if _is_clean_ui_text(val, multiword_required=True):
-                assigns.add(val)
-
-        for m in patch_molten._TPL_LITERAL_RE.finditer(text):
-            before = text[max(0, m.start() - 32):m.start()]
-            if patch_molten._TPL_COMP_BEFORE_RE.search(before):
-                continue
-            raw = m.group(1)
-            if '${' not in raw:
-                continue
-            norm, _ = patch_molten.normalize_template_literal(raw)
-            if norm:
-                static_part = re.sub(r'\{\d+\}', 'X', norm)
-                if _is_clean_ui_text(static_part, multiword_required=False) and not BAD_CODE_RE.search(norm):
-                    tpls.add(norm)
+            _scan_js_file(os.path.join(molten_assets_dir, fname), props, assigns, tpls, patch_molten)
 
     return props, assigns, tpls
+
+
+def _scan_js_file(fp, props, assigns, tpls, patch_molten):
+    text = io.open(fp, encoding='utf-8', errors='ignore').read()
+
+    for m in PROP_RE.finditer(text):
+        val = _decode_uesc(m.group(2))
+        if _is_clean_ui_text(val, multiword_required=False):
+            props.add(val)
+
+    for m in ASSIGN_RE.finditer(text):
+        before = text[max(0, m.start() - 48):m.start()]
+        if ASSIGN_SKIP_BEFORE_RE.search(before):
+            continue
+        after = text[m.end():min(len(text), m.end() + 8)]
+        if ASSIGN_SKIP_AFTER_RE.match(after):
+            continue
+        val = _decode_uesc(m.group(3))
+        if _is_clean_ui_text(val, multiword_required=True):
+            assigns.add(val)
+
+    for m in patch_molten._TPL_LITERAL_RE.finditer(text):
+        before = text[max(0, m.start() - 32):m.start()]
+        if patch_molten._TPL_COMP_BEFORE_RE.search(before):
+            continue
+        raw = m.group(1)
+        if '${' not in raw:
+            continue
+        norm, _ = patch_molten.normalize_template_literal(raw)
+        if norm:
+            static_part = re.sub(r'\{\d+\}', 'X', norm)
+            if _is_clean_ui_text(static_part, multiword_required=False) and not BAD_CODE_RE.search(norm):
+                tpls.add(norm)
+
+
+def _load_json_dict(path):
+    if not os.path.exists(path):
+        return {}
+    try:
+        data = json.load(io.open(path, encoding='utf-8'))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _compute_molten_i18n_summary(old_d, new_d):
+    en_path = os.path.join(new_d, 'molten-i18n-en.json')
+    if not os.path.exists(en_path):
+        en_path = os.path.join(new_d, 'molten', 'dist', 'renderer', 'i18n-locales', 'en.json')
+    de_path = os.path.join(new_d, 'molten-i18n-de.json')
+    if not os.path.exists(de_path):
+        de_path = os.path.join(new_d, 'molten', 'dist', 'renderer', 'i18n-locales', 'de.json')
+    old_de_path = os.path.join(old_d, 'molten-i18n-de.json')
+    if not os.path.exists(old_de_path):
+        old_de_path = os.path.join(old_d, 'molten', 'dist', 'renderer', 'i18n-locales', 'de.json')
+
+    en_cat = _load_json_dict(en_path)
+    de_cat = _load_json_dict(de_path)
+    old_de_cat = _load_json_dict(old_de_path)
+    tr_cat = _load_json_dict(os.path.join(BASE, 'molten-i18n-tr.json'))
+
+    en_keys = set(en_cat)
+    de_keys = set(de_cat)
+    tr_keys = set(tr_cat)
+    en_covered = len(en_keys & tr_keys) if en_keys else 0
+    de_covered = len(de_keys & tr_keys) if de_keys else 0
+    new_de_keys = len(de_keys - set(old_de_cat)) if (de_keys and old_de_cat) else 0
+
+    return {
+        'en_total': len(en_keys),
+        'en_covered': en_covered,
+        'en_missing': len(en_keys) - en_covered,
+        'de_total': len(de_keys),
+        'de_covered': de_covered,
+        'de_missing': len(de_keys) - de_covered,
+        'tr_total': len(tr_keys),
+        'new_de_keys': new_de_keys,
+    }
 
 
 def _load_nls_set(folder):
@@ -259,11 +317,19 @@ def run_diff(old_dir=None, new_dir=None):
         if x not in known_tpl and x not in known_raw
     )
 
+    molten_summary = _compute_molten_i18n_summary(old_d, new_d)
+
     txt_name = f'SURUM-FARKI-{old_ver}-to-{new_ver}.txt'
     txt_path = os.path.join(BASE, txt_name)
+    molten_line = (
+        f"# Molten i18n: en={molten_summary['en_covered']}/{molten_summary['en_total']} "
+        f"| de={molten_summary['de_covered']}/{molten_summary['de_total']} "
+        f"| tr_total={molten_summary['tr_total']} | new_de={molten_summary['new_de_keys']}"
+    )
     sections = [
         f'# Cursor Surum Farki: {old_ver} -> {new_ver}',
         f'# NLS={len(diff_nls)} | Prop={len(diff_props)} | Atama={len(diff_assigns)} | Sablon={len(diff_tpls)}',
+        molten_line,
         '',
         f'=== NLS ({len(diff_nls)}) ===',
         *diff_nls,
@@ -277,6 +343,9 @@ def run_diff(old_dir=None, new_dir=None):
         f'=== TEMPLATES ({len(diff_tpls)}) ===',
         *diff_tpls,
         '',
+        '=== MOLTEN I18N OZETI ===',
+        molten_line,
+        '',
     ]
     io.open(txt_path, 'w', encoding='utf-8').write('\n'.join(sections))
 
@@ -289,6 +358,7 @@ def run_diff(old_dir=None, new_dir=None):
             'bundle_assigns': len(diff_assigns),
             'templates': len(diff_tpls),
         },
+        'molten_i18n': molten_summary,
         'items': {
             'nls': diff_nls,
             'bundle_props': diff_props,
@@ -301,7 +371,9 @@ def run_diff(old_dir=None, new_dir=None):
 
     summary = (
         f'Sürüm farkı ({old_ver} -> {new_ver}): '
-        f'NLS={len(diff_nls)}, Prop={len(diff_props)}, Atama={len(diff_assigns)}, Şablon={len(diff_tpls)} -> {txt_name}'
+        f'NLS={len(diff_nls)}, Prop={len(diff_props)}, Atama={len(diff_assigns)}, Şablon={len(diff_tpls)}, '
+        f'Molten(en={molten_summary["en_covered"]}/{molten_summary["en_total"]}, de={molten_summary["de_covered"]}/{molten_summary["de_total"]}) '
+        f'-> {txt_name}'
     )
     print(summary)
     return payload

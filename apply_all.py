@@ -19,10 +19,12 @@ UAC'i onayla. YENI-EKLENENLER.txt doluysa bu dosyayi Codex'e goster; Codex
 gercekten yeni olanlari cevirip, kasitli olarak birakmak istediklerini
 bilinen-ingilizce.json'a ekleyerek raporu kalici olarak temizler.
 """
-import io, json, glob, hashlib, base64, subprocess, shutil, os, sys, re
+import ast, io, json, glob, hashlib, base64, subprocess, shutil, os, sys, re, time
+from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE)
+_T_START = time.perf_counter()
 subprocess.run(['powershell', '-NoProfile', '-Command', 'Get-Process Cursor -ErrorAction SilentlyContinue | Stop-Process -Force'], capture_output=True)
 APP = r'C:\Program Files\cursor\resources\app'
 FILES = {
@@ -31,11 +33,20 @@ FILES = {
     'workbench.glass.main.js': APP + r'\out\vs\workbench\workbench.glass.main.js',
     'cursor-agent-exec-main.js': APP + r'\extensions\cursor-agent-exec\dist\main.js',
     'cursor-agent-host-main.js': APP + r'\extensions\cursor-agent-host\dist\main.js',
-    'cursor-local-agent-runtime-main.js': APP + r'\extensions\cursor-local-agent-runtime\dist\main.js',
     'workbench.anysphere-ui-automations.js': APP + r'\out\vs\workbench\workbench.anysphere-ui-automations.js',
     'main.js': APP + r'\out\main.js',
     'product.json': APP + r'\product.json',
 }
+_OPTIONAL_FILES = {
+    'cursor-local-agent-runtime-main.js': APP + r'\extensions\cursor-local-agent-runtime\dist\main.js',
+    'workbench.anysphere-ui.js': APP + r'\out\vs\workbench\workbench.anysphere-ui.js',
+    'workbench.xai-commerce-prepaid.js': APP + r'\out\vs\workbench\workbench.xai-commerce-prepaid.js',
+    'cursor-agent-worker-main.js': APP + r'\extensions\cursor-agent-worker\dist\main.js',
+    'cursor-agent-host-daemon.cjs': APP + r'\extensions\cursor-agent-host\dist\agent-host-daemon\dist\bin\daemon.cjs',
+}
+for _opt_k, _opt_dst in _OPTIONAL_FILES.items():
+    if os.path.exists(_opt_dst):
+        FILES[_opt_k] = _opt_dst
 
 # Turkce dil paketi etkinken Electron, ana NLS dosyasi yerine kullanici
 # profilindeki derlenmis dil onbellegini okur. Bu dosya yamalanmazsa Program
@@ -60,7 +71,19 @@ if _commit:
         if not os.path.exists(CACHE_NLS_ROOT_TARGET) and os.path.exists(FILES['nls.messages.json']):
             shutil.copy2(FILES['nls.messages.json'], CACHE_NLS_ROOT_TARGET)
 BUNDLE_FILES = ['workbench.desktop.main.js', 'workbench.glass.main.js']
-RUNTIME_FILES = BUNDLE_FILES + ['cursor-agent-exec-main.js', 'cursor-agent-host-main.js', 'cursor-local-agent-runtime-main.js', 'main.js', 'workbench.anysphere-ui-automations.js']
+RUNTIME_FILES = BUNDLE_FILES + [
+    f for f in (
+        'cursor-agent-exec-main.js',
+        'cursor-agent-host-main.js',
+        'cursor-agent-host-daemon.cjs',
+        'cursor-agent-worker-main.js',
+        'cursor-local-agent-runtime-main.js',
+        'main.js',
+        'workbench.anysphere-ui-automations.js',
+        'workbench.anysphere-ui.js',
+        'workbench.xai-commerce-prepaid.js',
+    ) if f in FILES
+]
 PATCH_SCRIPTS = ['patch_fixes.py', 'patch_glass2.py', 'patch_settings.py', 'patch_dropdowns.py',
                   'patch_extensions.py', 'patch_localized_calls.py', 'patch_values.py', 'patch_extra.py',
                   'patch_cursor_ui_tm.py', 'patch_settings_gaps.py', 'patch_statusbar_stats.py', 'patch_help_menu_labels.py',
@@ -68,6 +91,76 @@ PATCH_SCRIPTS = ['patch_fixes.py', 'patch_glass2.py', 'patch_settings.py', 'patc
                   'fix_all_corrupt_and_gaps.py', 'patch_steer_and_behavior.py', 'patch_hook_tip.py',
                   'patch_tool_labels.py', 'patch_main_process.py',
                   'patch_glass_nls.py', 'patch_automations.py']
+
+
+def _build_trie_regex(keys):
+    trie = {}
+    for k in keys:
+        if not k:
+            continue
+        node = trie
+        for ch in k:
+            node = node.setdefault(ch, {})
+        node[''] = True
+
+    def _emit(node):
+        has_end = '' in node
+        children = [(c, v) for c, v in node.items() if c != '']
+        if not children:
+            return ''
+        parts = []
+        for c, v in sorted(children):
+            buf = [re.escape(c)]
+            cur = v
+            while '' not in cur and len(cur) == 1:
+                nc, nv = next(iter(cur.items()))
+                buf.append(re.escape(nc))
+                cur = nv
+            sub = _emit(cur)
+            parts.append(''.join(buf) + sub)
+        body = parts[0] if len(parts) == 1 else '(?:' + '|'.join(parts) + ')'
+        if has_end:
+            return '(?:' + body + ')?'
+        return body
+
+    return re.compile(_emit(trie)) if trie else None
+
+
+def _apply_trie_map(text, mp):
+    if not mp:
+        return text, 0
+    buckets = {'"': {}, '`': {}, 'other': {}}
+    for k, v in mp.items():
+        if not k:
+            continue
+        bkey = k[0] if k[0] in ('"', '`') else 'other'
+        buckets[bkey][k] = v
+    total = 0
+    for bkey in ('"', '`', 'other'):
+        sub = buckets[bkey]
+        if not sub:
+            continue
+        rx = _build_trie_regex(sub.keys())
+        hits = [0]
+
+        def _repl(m, _sub=sub, _h=hits):
+            _h[0] += 1
+            return _sub[m.group(0)]
+
+        text = rx.sub(_repl, text)
+        total += hits[0]
+    return text, total
+
+
+def _extract_ast_assign(path, var_names):
+    tree = ast.parse(io.open(path, encoding='utf-8').read(), filename=path)
+    out = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+            if name in var_names:
+                out[name] = ast.literal_eval(node.value)
+    return out
 report = []
 OVERLAY_MARKERS = [
     'CURSOR_TR_UI_PATCH_V5', 'CURSOR_TR_UI_EXPANSION_V1',
@@ -144,9 +237,13 @@ def _is_untranslated_ui_candidate(v):
     return True
 
 
+_TPL_KNOWN_CACHE = None
+
+
 def extract_candidates(text):
     """Bundle ve Molten metninden EN_WORD filtresine takilmadan tum Ingilizce gorunen
     UI prop, computed prop ve ${...} template literal adaylarini cikarir."""
+    global _TPL_KNOWN_CACHE
     out = set()
     for m in PROP_RE.finditer(text):
         v = m.group(2)
@@ -158,13 +255,14 @@ def extract_candidates(text):
             out.add(v)
     try:
         import patch_molten as _pm_tpl
-        _tpl_known = _pm_tpl._load_template_tr_dict()
+        if _TPL_KNOWN_CACHE is None:
+            _TPL_KNOWN_CACHE = _pm_tpl._load_template_tr_dict()
         for m in _pm_tpl._TPL_LITERAL_RE.finditer(text):
             raw = m.group(1)
             if "${" not in raw:
                 continue
             norm, _ = _pm_tpl.normalize_template_literal(raw)
-            if norm and norm not in _tpl_known and _is_untranslated_ui_candidate(re.sub(r'\{\d+\}', 'X', norm)):
+            if norm and norm not in _TPL_KNOWN_CACHE and _is_untranslated_ui_candidate(re.sub(r'\{\d+\}', 'X', norm)):
                 out.add(norm)
     except Exception:
         pass
@@ -220,6 +318,7 @@ log('Yama tabani: %s/' % base_snapdir)
 # degildir; ayni blogu iki kez eklemek yerine kurulumu durdururuz.
 archive_dir = 'ceviri-son-hali'
 overlay_suffixes = {}
+bundles = {}
 _live_collector_marker = '/* CURSOR_TR_LIVE_COLLECTOR_V1 */'
 for fname in BUNDLE_FILES:
     current = io.open(fname, encoding='utf-8').read()
@@ -245,7 +344,8 @@ for fname in BUNDLE_FILES:
         if _live_collector_marker in suf:
             suf = suf[:suf.index(_live_collector_marker)].rstrip()
         overlay_suffixes[fname] = suf
-        io.open(fname, 'w', encoding='utf-8', newline='').write(current.rstrip())
+        bundles[fname] = current.rstrip()
+        io.open(fname, 'w', encoding='utf-8', newline='').write(bundles[fname])
         log('%s: dinamik UI katmanlari arsivden alindi ve statik yamalardan korundu' % fname)
     else:
         starts = [current.find('/* ' + m + ' */') for m in OVERLAY_MARKERS]
@@ -253,8 +353,8 @@ for fname in BUNDLE_FILES:
         if _live_collector_marker in suf:
             suf = suf[:suf.index(_live_collector_marker)].rstrip()
         overlay_suffixes[fname] = suf
-        current = current[:min(starts)].rstrip()
-        io.open(fname, 'w', encoding='utf-8', newline='').write(current)
+        bundles[fname] = current[:min(starts)].rstrip()
+        io.open(fname, 'w', encoding='utf-8', newline='').write(bundles[fname])
         log('%s: mevcut dinamik UI katmanlari statik yamalardan korundu' % fname)
 
 # === 1) NLS: resmi dil paketi + ozel ceviri bellegi ==========================
@@ -336,51 +436,358 @@ import patch_molten as _pm_unified
 _unified_ui_dict = _pm_unified._load_unified_en_tr_dict()
 
 maps = {}
+_tr2_props = set()
 for f in sorted(glob.glob('tr2/m*.json')):
     for k, v in json.load(io.open(f, encoding='utf-8')).items():
         prop, old = k.split('\t', 1)
         if (prop, old) in _pm_unified.PROTECTED_PROP_LOGIC_PAIRS:
             continue
-        key = ('"aria-label"' if prop == 'aria-label' else prop) + ':"' + old + '"'
-        maps[key] = ('"aria-label"' if prop == 'aria-label' else prop) + ':"' + v + '"'
+        p_tok = '"aria-label"' if prop == 'aria-label' else prop
+        _tr2_props.add(p_tok)
+        key = p_tok + ':"' + old + '"'
+        maps[key] = p_tok + ':"' + v + '"'
+
+_tr2_non_aria = [re.escape(p) for p in sorted(_tr2_props) if p != '"aria-label"']
+_tr2_pat_parts = ([r'"aria-label"'] if '"aria-label"' in _tr2_props else []) + (
+    [r'\b(?:' + '|'.join(_tr2_non_aria) + r')'] if _tr2_non_aria else []
+)
+_tr2_re = re.compile(r'(?:' + '|'.join(_tr2_pat_parts) + r'):"(?:\\.|[^"\\\n\r]){1,260}"') if _tr2_pat_parts else None
 
 for fname in BUNDLE_FILES:
-    s = io.open(fname, encoding='utf-8').read()
-    n = miss = 0
-    for a, b in maps.items():
-        c = s.count(a)
-        if c:
-            s = s.replace(a, b)
-            n += c
-        else:
-            miss += 1
+    s = bundles[fname]
+    n = 0
+    matched_keys = set()
+    if _tr2_re and maps:
+        _hits = [0]
+
+        def _repl_tr2(m):
+            mk = m.group(0)
+            rep = maps.get(mk)
+            if rep is not None:
+                matched_keys.add(mk)
+                _hits[0] += 1
+                return rep
+            return mk
+
+        s = _tr2_re.sub(_repl_tr2, s)
+        n = _hits[0]
+    miss = len(maps) - len(matched_keys)
     s, u_hits = _pm_unified.patch_bundle_unified_props(s, _unified_ui_dict)
-    io.open(fname, 'w', encoding='utf-8', newline='').write(s)
+    bundles[fname] = s
     log('%s: prop haritasindan %d degisim + ortak sozlukten %d degisim (%d kalip bu surumde bulunamadi)' % (fname, n, u_hits, miss))
 
-# === 3) Baglamli ozel yamalar ==================================================
+# === 3) Baglamli ozel yamalar (bellek-ici boru hatti + paralel) ================
+_NON_WB_SCRIPTS = {'patch_extensions.py', 'patch_main_process.py', 'patch_glass_nls.py', 'patch_automations.py'}
+_bg_procs = {}
+for _sc in PATCH_SCRIPTS:
+    if _sc in _NON_WB_SCRIPTS and os.path.exists(_sc):
+        _bg_procs[_sc] = subprocess.Popen(
+            [sys.executable, '-X', 'utf8', _sc],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8', errors='replace'
+        )
+
+
+def _flush_bundles():
+    for _fn in BUNDLE_FILES:
+        io.open(_fn, 'w', encoding='utf-8', newline='').write(bundles[_fn])
+
+
+def _reload_bundles():
+    for _fn in BUNDLE_FILES:
+        bundles[_fn] = io.open(_fn, encoding='utf-8').read()
+
+
+def _run_subprocess_script(script):
+    r = subprocess.run([sys.executable, '-X', 'utf8', script], capture_output=True, encoding='utf-8', errors='replace')
+    log('%s -> %s' % (script, (r.stdout or r.stderr).strip().replace('\n', ' | ')))
+    if r.returncode != 0:
+        log('HATA: %s basarisiz oldu (kod %d). Kurulum iptal.' % (script, r.returncode))
+        io.open('apply_report.txt', 'w', encoding='utf-8').write('\n'.join(report))
+        sys.exit(4)
+
+
+_dirty_on_disk = False
+_glass_translations = None
 for script in PATCH_SCRIPTS:
-    if os.path.exists(script):
-        r = subprocess.run([sys.executable, '-X', 'utf8', script], capture_output=True, encoding='utf-8', errors='replace')
-        log('%s -> %s' % (script, (r.stdout or r.stderr).strip().replace('\n', ' | ')))
-        if r.returncode != 0:
-            log('HATA: %s basarisiz oldu (kod %d). Kurulum iptal.' % (script, r.returncode))
-            io.open('apply_report.txt', 'w', encoding='utf-8').write('\n'.join(report))
-            sys.exit(4)
+    if not os.path.exists(script) or script in _NON_WB_SCRIPTS:
+        continue
+    if script == 'patch_fixes.py':
+        import patch_fixes as _pf
+        _parts = []
+        for _fn in BUNDLE_FILES:
+            bundles[_fn], _c = _pf.patch_text(bundles[_fn])
+            _parts.append(f'{_fn} degisim: {_c}')
+        log('patch_fixes.py -> ' + ' | '.join(_parts))
+    elif script == 'patch_glass2.py':
+        try:
+            _ast_g2 = _extract_ast_assign(script, {'full', 'short_pairs'})
+            _g2_map = {'"' + a + '"': '"' + b + '"' for a, b in _ast_g2['full'].items()}
+            for _key in ['label:', 'title:', '"aria-label":', 'placeholder:', 'sectionTitle:', 'heading:', 'emptyMessage:', 'tooltip:']:
+                for _a, _b in _ast_g2['short_pairs']:
+                    _g2_map[_key + '"' + _a + '"'] = _key + '"' + _b + '"'
+            _parts = []
+            for _fn in ['workbench.glass.main.js', 'workbench.desktop.main.js']:
+                bundles[_fn], _c = _apply_trie_map(bundles[_fn], _g2_map)
+                _parts.append(f'{_fn} degisim: {_c}')
+            log('patch_glass2.py -> ' + ' | '.join(_parts))
+        except Exception:
+            _flush_bundles()
+            _run_subprocess_script(script)
+            _reload_bundles()
+    elif script == 'patch_settings.py':
+        import patch_settings as _ps
+        _parts = []
+        for _fn in BUNDLE_FILES:
+            bundles[_fn], _c = _ps.patch_text(bundles[_fn])
+            _parts.append(f'{_fn} degisim: {_c}')
+        log('patch_settings.py -> ' + ' | '.join(_parts))
+    elif script == 'patch_dropdowns.py':
+        try:
+            _ast_dd = _extract_ast_assign(script, {'reps'})
+            _dd_map = dict(_ast_dd['reps'])
+            _parts = []
+            for _fn in BUNDLE_FILES:
+                bundles[_fn], _c = _apply_trie_map(bundles[_fn], _dd_map)
+                _parts.append(f'{_fn} degisim: {_c}')
+            log('patch_dropdowns.py -> ' + ' | '.join(_parts))
+        except Exception:
+            _flush_bundles()
+            _run_subprocess_script(script)
+            _reload_bundles()
+    elif script == 'patch_localized_calls.py':
+        import patch_localized_calls as _plc
+        _parts = []
+        for _fn in BUNDLE_FILES:
+            _cnt = [0]
+
+            def _repl_de(match, _c=_cnt):
+                _idx = int(match.group(1))
+                try:
+                    _fb = json.loads(match.group(2))
+                except Exception:
+                    return match.group(0)
+                _tr = None
+                if _fb in _plc.CUSTOM:
+                    _tr = _plc.CUSTOM[_fb]
+                elif _fb in _plc.CUSTOM.values():
+                    return match.group(0)
+                elif _idx < len(msgs) and isinstance(msgs[_idx], str) and msgs[_idx] != _fb:
+                    _tr = msgs[_idx]
+                if not _tr or _plc.PLACEHOLDER_RE.findall(_fb) != _plc.PLACEHOLDER_RE.findall(_tr):
+                    return match.group(0)
+                _c[0] += 1
+                return 'De(%d,%s' % (_idx, json.dumps(_tr, ensure_ascii=False))
+
+            bundles[_fn] = _plc.CALL_RE.sub(_repl_de, bundles[_fn])
+            _parts.append(f'{_fn} degisim: {_cnt[0]}')
+        log('patch_localized_calls.py -> ' + ' | '.join(_parts))
+    elif script == 'patch_values.py':
+        import patch_values as _pv
+        _pv_map = {'value:"%s",original:"' % k: 'value:"%s",original:"' % v for k, v in _pv.TR.items()}
+        _parts = []
+        for _fn in BUNDLE_FILES:
+            bundles[_fn], _c = _apply_trie_map(bundles[_fn], _pv_map)
+            _parts.append(f'{_fn} degisim: {_c}')
+        log('patch_values.py -> ' + ' | '.join(_parts))
+    elif script == 'patch_extra.py':
+        import patch_extra as _pe
+        _pe_map = {'"%s"' % k: '"%s"' % v for k, v in _pe.TR.items()}
+        _parts = []
+        for _fn in BUNDLE_FILES:
+            bundles[_fn], _c = _apply_trie_map(bundles[_fn], _pe_map)
+            _parts.append(f'{_fn} degisim: {_c}')
+        log('patch_extra.py -> ' + ' | '.join(_parts))
+    elif script == 'patch_cursor_ui_tm.py':
+        import patch_cursor_ui_tm as _pcut
+        if _glass_translations is None:
+            _glass_translations = json.load(io.open('cursor-ui-tm.json', encoding='utf-8'))
+        _parts = []
+        for _fn in BUNDLE_FILES:
+            _chg = [0]
+
+            def _repl_cui(match, _c=_chg):
+                try:
+                    _en = json.loads(match.group('value'))
+                except (TypeError, ValueError):
+                    return match.group(0)
+                _pr = match.group('prop')
+                if (_pr, _en) in _pcut.PROTECTED_PROP_LOGIC_PAIRS:
+                    return match.group(0)
+                _tr = _glass_translations.get(_en)
+                if not isinstance(_tr, str) or _tr == _en:
+                    return match.group(0)
+                _c[0] += 1
+                return match.group('prefix') + json.dumps(_tr, ensure_ascii=False)
+
+            bundles[_fn] = _pcut.VISIBLE_VALUE_RE.sub(_repl_cui, bundles[_fn])
+            _parts.append(f'{_fn}: {_chg[0]} gorunur Cursor UI metni cevrildi')
+        log('patch_cursor_ui_tm.py -> ' + ' | '.join(_parts))
+    elif script == 'patch_settings_gaps.py':
+        import patch_settings_gaps as _psg
+        _parts = []
+        for _fn in BUNDLE_FILES:
+            bundles[_fn], _c1 = _apply_trie_map(bundles[_fn], _psg.REPLACEMENTS)
+            bundles[_fn], _c2 = _psg.patch_runtime_text_sources(bundles[_fn])
+            _parts.append(f'{_fn}: {_c1 + _c2} ayarlar arayuzu metni cevrildi')
+        log('patch_settings_gaps.py -> ' + ' | '.join(_parts))
+    elif script == 'patch_statusbar_stats.py':
+        import patch_statusbar_stats as _pss
+        _pss_map = dict(_pss.REPLACEMENTS)
+        _parts = []
+        for _fn in BUNDLE_FILES:
+            bundles[_fn], _c = _apply_trie_map(bundles[_fn], _pss_map)
+            _parts.append(f'{_fn}: {_c} durum cubugu metni cevrildi')
+        log('patch_statusbar_stats.py -> ' + ' | '.join(_parts))
+    elif script == 'patch_help_menu_labels.py':
+        import patch_help_menu_labels as _phm
+        _parts = []
+        for _fn in BUNDLE_FILES:
+            bundles[_fn], _c = _apply_trie_map(bundles[_fn], _phm.REPLACEMENTS)
+            _parts.append(f'{_fn}: {_c} Yardim menusu etiketi cevrildi')
+        log('patch_help_menu_labels.py -> ' + ' | '.join(_parts))
+    elif script == 'patch_remaining_ui.py':
+        import patch_remaining_ui as _pru
+        _rem_dir_map = {}
+        for _src, _tr in _pru.DIRECT_MAP.items():
+            for _q in ('"', "'"):
+                _rem_dir_map[_q + _src + _q] = _q + _tr + _q
+        _rem_dir_map.update(_pru.RAW_REPLACEMENTS)
+        _enum_pat = re.compile(
+            r'(\b([A-Za-z_$][\w$]*)\[\2\.(Low|Medium|High)=\d+\]=)"(?:Düşük|Orta|Yüksek)"'
+        )
+        _parts = []
+        _total_rem = 0
+        for _fn in BUNDLE_FILES:
+            _txt = bundles[_fn]
+            _txt, _c1 = _pru.visible_re.subn(
+                lambda m: m.group(0) if (m.group('prop'), m.group(4)) in _pru._PM_PROTECTED else m.group(1) + m.group(3) + _pru.MAP[m.group(4)] + m.group(3),
+                _txt,
+            )
+            _txt, _c2 = _apply_trie_map(_txt, _rem_dir_map)
+            _txt, _c3 = _enum_pat.subn(lambda m: m.group(1) + '"' + m.group(3) + '"', _txt)
+            bundles[_fn] = _txt
+            _tot = _c1 + _c2 + _c3
+            _total_rem += _tot
+            _parts.append(f'{_fn}: {_tot} kalan UI metni cevrildi')
+        for _dep_sc in ('patch_glass_nls.py', 'patch_extensions.py'):
+            _dep_proc = _bg_procs.pop(_dep_sc, None)
+            if _dep_proc is not None:
+                _dout, _derr = _dep_proc.communicate()
+                log('%s -> %s' % (_dep_sc, (_dout or _derr).strip().replace('\n', ' | ')))
+                if _dep_proc.returncode != 0:
+                    log('HATA: %s basarisiz oldu (kod %d). Kurulum iptal.' % (_dep_sc, _dep_proc.returncode))
+                    io.open('apply_report.txt', 'w', encoding='utf-8').write('\n'.join(report))
+                    sys.exit(4)
+        for _fn in ('nls.messages.json', 'nls.cache.messages.json', 'cursor-agent-exec-main.js', 'cursor-local-agent-runtime-main.js'):
+            if not os.path.exists(_fn):
+                continue
+            _txt = io.open(_fn, encoding='utf-8').read()
+            _txt, _c1 = _pru.visible_re.subn(
+                lambda m: m.group(0) if (m.group('prop'), m.group(4)) in _pru._PM_PROTECTED else m.group(1) + m.group(3) + _pru.MAP[m.group(4)] + m.group(3),
+                _txt,
+            )
+            _txt, _c2 = _apply_trie_map(_txt, _rem_dir_map)
+            _txt, _c3 = _enum_pat.subn(lambda m: m.group(1) + '"' + m.group(3) + '"', _txt)
+            _tot = _c1 + _c2 + _c3
+            if _tot:
+                io.open(_fn, 'w', encoding='utf-8', newline='').write(_txt)
+            _total_rem += _tot
+            _parts.append(f'{_fn}: {_tot} kalan UI metni cevrildi')
+        log('patch_remaining_ui.py -> ' + ' | '.join(_parts) + f' | Toplam: {_total_rem}')
+    elif script == 'fix_all_corrupt_and_gaps.py':
+        import fix_all_corrupt_and_gaps as _fcg
+        bundles['workbench.glass.main.js'], bundles['workbench.desktop.main.js'], _gm, _dm = _fcg.patch_texts(
+            bundles['workbench.glass.main.js'], bundles['workbench.desktop.main.js'], verbose=False
+        )
+        log(f'fix_all_corrupt_and_gaps.py -> Glass={_gm}, Desktop={_dm}')
+    elif script == 'patch_tool_labels.py':
+        import patch_tool_labels as _ptl
+        _parts = []
+        for _fn in BUNDLE_FILES:
+            bundles[_fn], _c = _ptl.patch_text(bundles[_fn])
+            _parts.append(f'{_fn}: {_c}')
+        log('patch_tool_labels.py -> ' + ' | '.join(_parts))
+    else:
+        _flush_bundles()
+        _run_subprocess_script(script)
+        _reload_bundles()
+
+for _sc, _proc in _bg_procs.items():
+    _out, _err = _proc.communicate()
+    log('%s -> %s' % (_sc, (_out or _err).strip().replace('\n', ' | ')))
+    if _proc.returncode != 0:
+        log('HATA: %s basarisiz oldu (kod %d). Kurulum iptal.' % (_sc, _proc.returncode))
+        io.open('apply_report.txt', 'w', encoding='utf-8').write('\n'.join(report))
+        sys.exit(4)
 
 # Statik yamalar tamamlandiktan sonra korunan DOM katmanlarini degismeden geri
 # ekle. Menu katmani en son kendi temiz sablonunu kurar.
 for fname in BUNDLE_FILES:
-    text = io.open(fname, encoding='utf-8').read().rstrip()
-    text += '\n\n' + overlay_suffixes[fname].lstrip()
-    io.open(fname, 'w', encoding='utf-8', newline='').write(text)
-menu_script = 'patch_menu_gaps.py'
-r = subprocess.run([sys.executable, '-X', 'utf8', menu_script], capture_output=True, encoding='utf-8', errors='replace')
-log('%s -> %s' % (menu_script, (r.stdout or r.stderr).strip().replace('\n', ' | ')))
-if r.returncode != 0:
-    log('HATA: %s basarisiz oldu (kod %d). Kurulum iptal.' % (menu_script, r.returncode))
-    io.open('apply_report.txt', 'w', encoding='utf-8').write('\n'.join(report))
-    sys.exit(4)
+    bundles[fname] = bundles[fname].rstrip() + '\n\n' + overlay_suffixes[fname].lstrip()
+
+if os.path.exists('patch_menu_gaps.py'):
+    import patch_menu_gaps as _pmg
+    _marker_token = '/* ' + _pmg.MARKER + ' */'
+    _pmg_parts = []
+    for fname in BUNDLE_FILES:
+        _original = bundles[fname]
+        _text = _original
+        _marker_at = _text.find(_marker_token)
+        if _marker_at >= 0:
+            _text = _text[:_marker_at].rstrip()
+        _core_positions = [p for p in (_text.find('/* ' + m + ' */') for m in _pmg.CORE_MARKERS) if p >= 0]
+        if _core_positions:
+            _core_at = min(_core_positions)
+            _prefix, _core_suffix = _text[:_core_at].rstrip(), _text[_core_at:]
+            _tip_selector = '.glass-empty-state-rotating-tips__text, .glass-empty-state-rotating-tips__content, .glass-empty-state-rotating-tips, [data-component="glass-empty-state-rotating-tips"], .agent-panel-empty-state-footer-region'
+            for _oc, _nc in (
+                ('element?.matches?.(".glass-empty-state-rotating-tips__text")', f'element?.matches?.("{_tip_selector}")'),
+                ('element?.closest?.(".glass-empty-state-rotating-tips__text")', f'element?.closest?.("{_tip_selector}")'),
+                ('querySelectorAll?.(".glass-empty-state-rotating-tips__text")', f'querySelectorAll?.("{_tip_selector}")'),
+                ('document.querySelectorAll(".glass-empty-state-rotating-tips__text")', f'document.querySelectorAll("{_tip_selector}")'),
+            ):
+                _core_suffix = _core_suffix.replace(_oc, _nc)
+            _core_suffix = _core_suffix.replace('["No repos", "Depo yok"]', '["No repos", "Depo Yok"]')
+            _core_suffix = _core_suffix.replace('["No environments", "Ortam yok"]', '["No environments", "Ortam Yok"]')
+            if 'find a prior conversation' not in _core_suffix:
+                _core_suffix = _core_suffix.replace(
+                    'let translated = translations.get(key);',
+                    'let translated = translations.get(key);\n    if (!translated && /(?:Ask|Search|Sor)\\s+Cursor to find a prior conversation/i.test(key)) translated = "Önceki bir konuşmayı bulmak için Cursor\\\'a sorun veya konuşmalar genelinde özetleyin";'
+                )
+            _core_suffix = re.sub(
+                r'(?:[ \t]*if \(!translated && /\^\(\?:Agent\|Ajan\) skills help you customize Cursor for your workflows/i\.test\(key\)\) translated = "Ajan becerileri Cursor\\\'u iş akışlarınıza göre özelleştirmenize yardımcı olur — başlamak için /create-skill kullanın";\r?\n){2,}',
+                '    if (!translated && /^(?:Agent|Ajan) skills help you customize Cursor for your workflows/i.test(key)) translated = "Ajan becerileri Cursor\\\'u iş akışlarınıza göre özelleştirmenize yardımcı olur — başlamak için /create-skill kullanın";\n',
+                _core_suffix,
+            )
+            if 'skills help you customize Cursor for your workflows' not in _core_suffix:
+                _core_suffix = _core_suffix.replace(
+                    'let translated = translations.get(key);',
+                    'let translated = translations.get(key);\n    if (!translated && /^(?:Agent|Ajan) skills help you customize Cursor for your workflows/i.test(key)) translated = "Ajan becerileri Cursor\\\'u iş akışlarınıza göre özelleştirmenize yardımcı olur — başlamak için /create-skill kullanın";'
+                )
+            if 'Voice mode lets you dictate better prompts for your agents/i.test(key)' not in _core_suffix:
+                _core_suffix = _core_suffix.replace(
+                    'if (!translated) {\n      const command = key.match(/(\\/[A-Za-z0-9_-]+)/)?.[1];',
+                    'if (!translated && /^Voice mode lets you dictate better prompts for your agents/i.test(key)) translated = "Ses modu, ajanlarınız için daha iyi istemleri dikte etmenizi sağlar";\n    if (!translated) {\n      const command = key.match(/(\\/[A-Za-z0-9_-]+)/)?.[1];'
+                )
+            if '({"/review":' not in _core_suffix:
+                _core_suffix = _core_suffix.replace(
+                    'translated = `${command} komutunu kullanın`;',
+                    'translated = ({"/review":"/review ile değişikliklerinizi ajan destekli kod incelemesinden geçirin","/create-rule":"/create-rule ile ajan davranışını sistem düzeyi talimatlarla denetleyin","/create-skill":"/create-skill ile Cursor\'u iş akışlarınıza göre özelleştirin","/create-subagent":"/create-subagent ile uzman ajanlar kurun","/model":"/model ile göreviniz için en uygun modeli seçin","/multitask":"/multitask ile sıradaki mesajlarınızı paralel çalıştırın","/plan":"/plan ile Plan Modu kullanarak ajan yürütmesini iyileştirin","/debug":"/debug ile yeniden üretmesi zor hataları çözün","/split-to-prs":"/split-to-prs ile çalışmanızı küçük ve incelenebilir PR\'lara bölün","/automate":"/automate ile Cursor Otomasyonları oluşturun","/cloud":"/cloud ile ajanları uzaktan çalıştırın","/loop":"/loop ile bir istemi zamanlamaya göre çalıştırın","/shell":"/shell ile terminalde komut çalıştırın"}[command] || `${command} komutunu kullanın`);'
+                )
+        else:
+            _prefix, _core_suffix = _text.rstrip(), ''
+        _prefix, _chg = _apply_trie_map(_prefix, _pmg.STATIC)
+        _text = _prefix
+        if _core_suffix:
+            _text += '\n\n' + _core_suffix.lstrip()
+        _text = _text.rstrip() + _pmg.OVERLAY
+        if _text != _original:
+            _chg += 1
+        bundles[fname] = _text
+        _pmg_parts.append(f'{fname} degisim: {_chg}')
+    log('patch_menu_gaps.py -> ' + ' | '.join(_pmg_parts))
+
+_flush_bundles()
 
 if os.path.exists('patch_dom_collector.py'):
     _r_col = subprocess.run([sys.executable, '-X', 'utf8', 'patch_dom_collector.py'], capture_output=True, encoding='utf-8', errors='replace')
@@ -389,25 +796,36 @@ if os.path.exists('patch_dom_collector.py'):
         log('HATA: patch_dom_collector.py basarisiz oldu (kod %d). Kurulum iptal.' % _r_col.returncode)
         io.open('apply_report.txt', 'w', encoding='utf-8').write('\n'.join(report))
         sys.exit(4)
+_reload_bundles()
 
 if CACHE_NLS_TARGET:
     shutil.copy2('nls.messages.json', 'nls.cache.messages.json')
 if CACHE_NLS_ROOT_TARGET:
     shutil.copy2('nls.messages.json', 'nls.cache.root.messages.json')
 
-# === 4) Sozdizimi dogrulamasi ==================================================
-check_files = RUNTIME_FILES
-for fname in check_files:
-    if not os.path.exists(fname):
-        continue
-    shutil.copy(fname, '_chk.mjs')
-    r = subprocess.run(['node', '--check', '_chk.mjs'], capture_output=True, text=True)
-    if r.returncode != 0:
-        log('HATA: %s sozdizimi bozuk! Kurulum iptal. %s' % (fname, r.stderr[:400]))
-        os.remove('_chk.mjs')
-        io.open('apply_report.txt', 'w', encoding='utf-8').write('\n'.join(report))
-        sys.exit(1)
-os.remove('_chk.mjs')
+# === 4) Sozdizimi dogrulamasi (paralel) =========================================
+check_files = [fn for fn in RUNTIME_FILES if os.path.exists(fn)]
+
+
+def _check_one_js(item):
+    idx, fname = item
+    ext = '.cjs' if fname.endswith('.cjs') else '.mjs'
+    tmp_name = f'_chk_{idx}{ext}'
+    shutil.copy(fname, tmp_name)
+    try:
+        r = subprocess.run(['node', '--check', tmp_name], capture_output=True, text=True)
+        return fname, r.returncode, r.stderr
+    finally:
+        if os.path.exists(tmp_name):
+            os.remove(tmp_name)
+
+
+with ThreadPoolExecutor(max_workers=4) as _pool:
+    for _fn, _rc, _err in _pool.map(_check_one_js, enumerate(check_files)):
+        if _rc != 0:
+            log('HATA: %s sozdizimi bozuk! Kurulum iptal. %s' % (_fn, _err[:400]))
+            io.open('apply_report.txt', 'w', encoding='utf-8').write('\n'.join(report))
+            sys.exit(1)
 log('Sozdizimi dogrulandi (tum dosyalar gecerli)')
 
 # === 5) product.json TUM checksum'lari guncelle ===============================
@@ -418,14 +836,12 @@ log('Sozdizimi dogrulandi (tum dosyalar gecerli)')
 # uyarisina yol aciyordu.
 p = json.load(io.open('product.json', encoding='utf-8'))
 cks = p.setdefault('checksums', {})
+_local_wb_map = {'vs/workbench/' + fn: fn for fn in FILES if fn.startswith('workbench.')}
 for rel in list(cks.keys()):
     live_path = os.path.join(APP, 'out', *rel.split('/'))
-    if rel == 'vs/workbench/workbench.desktop.main.js':
+    if rel in _local_wb_map and os.path.exists(_local_wb_map[rel]):
         # bu dosyanin yamali/yerel kopyasini kullan (henuz Program Files'a kurulmadi)
-        h = hashlib.sha256(io.open('workbench.desktop.main.js', 'rb').read()).digest()
-    elif rel == 'vs/workbench/workbench.glass.main.js':
-        # bu dosyanin yamali/yerel kopyasini kullan (henuz Program Files'a kurulmadi)
-        h = hashlib.sha256(io.open('workbench.glass.main.js', 'rb').read()).digest()
+        h = hashlib.sha256(io.open(_local_wb_map[rel], 'rb').read()).digest()
     elif os.path.exists(live_path):
         h = hashlib.sha256(io.open(live_path, 'rb').read()).digest()
     else:
@@ -455,7 +871,7 @@ known.update({
 
 new_bundle = {}
 for fname in RUNTIME_FILES:
-    patched = io.open(fname, encoding='utf-8').read()
+    patched = bundles[fname] if fname in bundles else io.open(fname, encoding='utf-8').read()
     if fname in BUNDLE_FILES:
         cands = extract_candidates(patched) - known
     else:
@@ -476,7 +892,7 @@ try:
 except Exception:
     pass
 for fname in BUNDLE_FILES:
-    patched = io.open(fname, encoding='utf-8').read()
+    patched = bundles[fname]
     vals = set()
     for m in LOCALIZED_CALL_RE.finditer(patched):
         try:
@@ -666,8 +1082,13 @@ if ok:
         _molten_dir = os.path.join(APP, "molten", "dist", "renderer", "assets")
         _m_files, _m_mods = patch_molten.patch_molten_dir(_molten_dir)
         log('Molten dagitim sonrasi yamalama: %d dosyada %d degisim uygulandi.' % (_m_files, _m_mods))
+        if hasattr(patch_molten, 'patch_molten_locales'):
+            _loc_res = patch_molten.patch_molten_locales(APP)
+            log('Molten yerel ayarlar (locales) yamalama: %s' % (_loc_res,))
         _molten_cands = set()
         for _mp in glob.glob(os.path.join(_molten_dir, "*.js")):
+            if os.path.basename(_mp).startswith(('emoji-messages', 'messages-')):
+                continue
             _ms = io.open(_mp, encoding="utf-8", errors="ignore").read()
             _molten_cands.update(extract_candidates(_ms) - known)
         if _molten_cands:
@@ -794,6 +1215,7 @@ else:
     io.open('apply_report.txt', 'w', encoding='utf-8').write('\n'.join(report))
     sys.exit(5)
 
+log('Toplam gecen sure: %.1f sn' % (time.perf_counter() - _T_START))
 io.open('apply_report.txt', 'w', encoding='utf-8').write('\n'.join(report))
 print('\n' + '=' * 60)
 print('Kurulum BASARILI!')

@@ -1,0 +1,172 @@
+{
+  "locale": "tr",
+  "messages": {
+    "common.tryAgain": "Tekrar dene",
+    "common.close": "Kapat",
+    "common.cancel": "İptal",
+    "common.done": "Bitti",
+    "common.total": "Toplam",
+    "common.photoAlt": "Fotoğraf {at}",
+    "sources.updating": "Güncelleniyor…",
+    "sources.failed": "Güncellenemedi",
+    "sources.failedSome": "{total} kaynaktan {failed} tanesi güncellenemedi",
+    "sources.declined": "Bunu reddettiniz",
+    "sources.justNow": "az önce",
+    "sources.secondsAgo": "{count} sn önce",
+    "sources.minutesAgo": "{count} dk önce",
+    "sources.hoursAgo": "{count} sa önce",
+    "sources.daysAgo": "{count} g önce",
+    "sources.updated": "{age} güncellendi",
+    "sources.asOf": "Tarih: {date}",
+    "sources.connect": "{app} bağla",
+    "sources.reconnect": "{app} bağlantısını yenile",
+    "sources.connectInApp": "Canlı verileri görmek için {product} içinde {app} uygulamasını bağlayın",
+    "sources.reconnectInApp": "Canlı verileri görmek için {product} içinde {app} bağlantısını yenileyin",
+    "sources.liveDataOff": "Canlı veri kapalı",
+    "sources.offForTeam": "Ekibiniz için kapalı",
+    "await.connect": "Bunu görmek için {app} bağlayın.",
+    "await.liveDataOff": "Canlı veri kapalı.",
+    "await.declined": "Bunu reddettiniz.",
+    "await.failed": "Bu yüklenemedi.",
+    "writeResult.created": "Oluşturuldu",
+    "writeResult.added": "Eklendi",
+    "writeResult.sent": "Gönderildi",
+    "writeResult.updated": "Güncellendi",
+    "writeResult.saved": "Kaydedildi",
+    "writeResult.deleted": "Silindi",
+    "button.pressFailed": "Bir şeyler ters gitti. Tekrar deneyin.",
+    "button.notAllowed": "Bu sayfanın bunu yapma izni yok",
+    "button.rateLimited": "Çok fazla deneme. Birazdan tekrar deneyin.",
+    "button.unconfirmed": "Henüz yanıt yok. Tekrar denemeden önce kontrol edin.",
+    "button.connectToRun": "Bunu çalıştırmak için {app} bağlayın",
+    "button.refreshFailed": "Güncellenemedi. Tekrar deneyin.",
+    "button.pageError": "Bu sayfada bir hata oluştu. Yenileyip tekrar deneyin.",
+    "button.appError": "{app} bir hata döndürdü. Tekrar deneyin.",
+    "button.appUnreachable": "{app} uygulamasına ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+    "button.unreachable": "Bağlanılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+    "button.routineNotStarted": "Rutin başlatılamadı. Tekrar deneyin.",
+    "button.notChecked": "İzinler kontrol edilemedi. Birazdan tekrar deneyin.",
+    "button.notSaved": "Yanıtınız kaydedilemedi. Sayfayı yenileyip tekrar deneyin.",
+    "button.sessionEnded": "Oturumunuz sona erdi. Bunu çalıştırmak için tekrar oturum açın.",
+    "button.pageChanged": "Bu sayfa değişti. Yenileyip tekrar deneyin.",
+    "refresh.allFailed": "Uygulama yanıt vermedi. Sayfa son değerleri gösteriyor.",
+    "refresh.allFailedFrom": "Uygulama yanıt vermedi. Değerler {age} öncesine ait.",
+    "refresh.oneFailedFrom": "Bir sorgu yanıt vermedi. Değerleri {age} öncesine ait.",
+    "stepper.noun": "Adım",
+    "stepper.count": "{noun} {at} / {total}",
+    "stepper.previous": "Önceki {noun}",
+    "stepper.next": "Sonraki {noun}",
+    "confirm.failed": "İşlem tamamlanamadı",
+    "confirm.dontAskAgain": "Bir daha sorma",
+    "confirm.inProgress": "{label}, devam ediyor",
+    "confirm.question": "{label}?",
+    "codeBlock.copy": "Kopyala",
+    "codeBlock.copied": "Kopyalandı",
+    "codeBlock.copyFailed": "Kopyalama başarısız",
+    "pageSupport.title": "Yakında",
+    "pageSupport.body": "Bu sayfa, bu uygulamada henüz desteklenmeyen özellikler içeriyor. Güncelleme yakında gelecek",
+    "limits.showing": "{total} öğeden {shown} tanesi gösteriliyor",
+    "limits.showingAll": "{total} öğenin tümü gösteriliyor",
+    "section.failed": "Bu bölüm yüklenemedi.",
+    "toc.title": "Bu sayfada",
+    "toc.showFewer": "Daha az göster",
+    "toc.showAll": "Tümünü göster ({count})",
+    "backToTop": "Başa dön",
+    "heatmap.label": "Isı Haritası",
+    "heatmap.calendarLabel": "Takvim Isı Haritası",
+    "heatmap.fewer": "Daha az",
+    "heatmap.less": "Az",
+    "heatmap.more": "Çok",
+    "calendar.label": "Takvim",
+    "calendar.month": "Ay",
+    "calendar.week": "Hafta",
+    "chart.value": "Değer",
+    "chart.size": "Boyut",
+    "chart.noData": "Veri yok",
+    "chart.bar": "Çubuk grafik",
+    "chart.line": "Çizgi grafik",
+    "chart.pie": "Pasta grafik",
+    "gallery.carousel": "döngü",
+    "gallery.slide": "slayt",
+    "gallery.slideOf": "{at} / {count}",
+    "gallery.showPhoto": "Fotoğraf {at} göster",
+    "product.storeAndRating": "{store}, {rating}",
+    "product.rated": "5 üzerinden {score} puan",
+    "product.view": "Görüntüle",
+    "product.viewItem": "{title} öğesini görüntüle",
+    "rating.rated": "5 üzerinden {score} puan",
+    "prosCons.pros": "Artılar",
+    "prosCons.cons": "Eksiler",
+    "suggestions.label": "Öneriler",
+    "watchCard.label": "İzle",
+    "cardLayout.label": "Kartlar",
+    "todo.title": "Yapılacaklar",
+    "todo.doneOf": "{total} görevden {done} tanesi tamamlandı",
+    "todo.legacyDoneOf": "{total} görevden {done} tanesi tamamlandı",
+    "todo.pending": "Beklemede",
+    "todo.inProgress": "Devam ediyor",
+    "todo.completed": "Tamamlandı",
+    "todo.cancelled": "İptal edildi",
+    "usage.bar": "Kullanım çubuğu: {total} içinden {used} kullanıldı",
+    "table.noRows": "Satır yok.",
+    "table.noHeaders": "En az bir başlık ekleyin.",
+    "table.expandTable": "Tabloyu genişlet",
+    "table.expandTitled": "{title} tablosunu genişlet",
+    "table.collapseTable": "Tabloyu daralt",
+    "table.collapseTitled": "{title} tablosunu daralt"
+  },
+  "plurals": {
+    "refresh.someFailed": {
+      "one": "{count} sorgu yanıt vermedi. Sayfa son değerlerini gösteriyor.",
+      "other": "{count} sorgu yanıt vermedi. Sayfa son değerlerini gösteriyor."
+    },
+    "limits.showingColumns": {
+      "one": "{count} sütundan {shown} tanesi gösteriliyor",
+      "other": "{count} sütundan {shown} tanesi gösteriliyor"
+    },
+    "limits.showingAllColumns": {
+      "one": "{count} sütun gösteriliyor",
+      "other": "{count} sütunun tümü gösteriliyor"
+    },
+    "limits.showingRowsAndColumns": {
+      "one": "{rowsTotal} satırdan {rowsShown} tanesi ve {count} sütundan {shown} tanesi gösteriliyor",
+      "other": "{rowsTotal} satırdan {rowsShown} tanesi ve {count} sütundan {shown} tanesi gösteriliyor"
+    },
+    "limits.showingAllRowsAndColumns": {
+      "one": "{rowsTotal} satırın tümü ve {count} sütundan {shown} tanesi gösteriliyor",
+      "other": "{rowsTotal} satırın tümü ve {count} sütundan {shown} tanesi gösteriliyor"
+    },
+    "limits.showMore": {
+      "other": "{count} daha göster"
+    },
+    "limits.nestedTooDeep": {
+      "one": "{count} düzey derinliğe iç içe geçmiş içerik dışarıda bırakıldı.",
+      "other": "{count} düzey derinliğe iç içe geçmiş içerik dışarıda bırakıldı."
+    },
+    "calendar.more": {
+      "other": "+{count} daha"
+    },
+    "chart.other": {
+      "other": "Diğer ({count})"
+    },
+    "gallery.photos": {
+      "one": "{count} Fotoğraf",
+      "other": "{count} fotoğraf"
+    },
+    "avatar.more": {
+      "other": "{count} daha"
+    },
+    "product.ratedFrom": {
+      "one": "{count} değerlendirmeden 5 üzerinden {score} puan",
+      "other": "{count} değerlendirmeden 5 üzerinden {score} puan"
+    },
+    "rating.ratedFrom": {
+      "one": "{count} değerlendirmeden 5 üzerinden {score} puan",
+      "other": "{count} değerlendirmeden 5 üzerinden {score} puan"
+    },
+    "rating.count": {
+      "one": "{count} değerlendirme",
+      "other": "{count} değerlendirme"
+    }
+  }
+}

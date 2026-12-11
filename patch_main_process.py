@@ -10,21 +10,81 @@ MAIN_REPS = [
     # Sistem Tepsisi (Tray Menu)
     ('label:"Clear All Notifications"', 'label:"Tüm Bildirimleri Temizle"'),
     ('label:"Open Cursor"', 'label:"Cursor\'ı Aç"'),
+    (re.compile(r'label:`Open \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$.]+\))\}`'),
+     r'label:`${\1} Uygulamasını Aç`'),
     ('label:"Settings",click:', 'label:"Ayarlar",click:'),
     ('label:"Quit",click:', 'label:"Çıkış",click:'),
     ('label:"No recent agents"', 'label:"Son Kullanılan Ajan Yok"'),
     ('label:"Log In",click:', 'label:"Giriş Yap",click:'),
     ('label:"Sign Up",click:', 'label:"Kaydol",click:'),
     ('label:"Unread",enabled:!1', 'label:"Okunmamış",enabled:!1'),
-    ('return`${e} more unread`', 'return`${e} okunmamış daha`'),
+    (re.compile(r'return`\$\{([a-zA-Z0-9_$]+)\} more unread`'),
+     r'return`${\1} okunmamış daha`'),
     ('newComposerActionLabel??"New Agent"', 'newComposerActionLabel??"Yeni Ajan"'),
-    ('this.createComposerMenuItem(s,`Agent ${i+1}`)', 'this.createComposerMenuItem(s,`Ajan ${i+1}`)'),
-    ('r.name||`Agent ${s+1}`', 'r.name||`Ajan ${s+1}`'),
-    ('label:r.label,enabled:!1})', 'label:r.label==="No Repo"?"Depo Yok":r.label==="Projects"?"Projeler":r.label,enabled:!1})'),
+    ('label:"New Chat",click:', 'label:"Yeni Sohbet",click:'),
+    ('label:"Show Count",type:"checkbox"', 'label:"Sayıyı Göster",type:"checkbox"'),
+    (re.compile(r'this\.createComposerMenuItem\(([a-zA-Z0-9_$]+),`Agent \$\{([a-zA-Z0-9_$]+)\+1\}`\)'),
+     r'this.createComposerMenuItem(\1,`Ajan ${\2+1}`)'),
+    (re.compile(r'([a-zA-Z0-9_$]+\.name)\|\|`Agent \$\{([a-zA-Z0-9_$]+)\+1\}`'),
+     r'\1||`Ajan ${\2+1}`'),
+    (re.compile(r'label:([a-zA-Z0-9_$]+\.label),enabled:!1([},)])'),
+     r'label:\1==="No Repo"?"Depo Yok":\1==="Projects"?"Projeler":\1==="Cloud agents"?"Bulut ajanları":\1,enabled:!1\2'),
+    ('label:"Cloud agents",items:', 'label:"Bulut ajanları",items:'),
 
     # Harici Baglanti Diyalogu
     ('buttons:["Cancel","Open"],defaultId:0,cancelId:0,title:"Open External Link",message:"Do you want to open this link?",detail:`${e}\n\nThis will open in an external application.`',
      'buttons:["İptal","Aç"],defaultId:0,cancelId:0,title:"Harici Bağlantıyı Aç",message:"Bu bağlantıyı açmak istiyor musunuz?",detail:`${e}\n\nBu bağlantı harici bir uygulamada açılacak.`'),
+    (re.compile(r'buttons:\["Cancel","Open"\],defaultId:0,cancelId:0,title:"Open External Link",message:"Do you want to open this link\?",detail:`\$\{([a-zA-Z0-9_$]+)\}\n\nThis will open in the external application that handles \$\{([a-zA-Z0-9_$]+)\}: links\.`'),
+     r'buttons:["İptal","Aç"],defaultId:0,cancelId:0,title:"Harici Bağlantıyı Aç",message:"Bu bağlantıyı açmak istiyor musunuz?",detail:`${\1}\n\nBu bağlantı, ${\2}: bağlantılarını işleyen harici uygulamada açılacak.`'),
+
+    # Electron Fuses & Sistem Bildirimleri Izin Diyalogu
+    (re.compile(r'title:`Can\'t Start \$\{([a-zA-Z0-9_$]+)\}`,detail:`\$\{\1\} can\'t start with \$\{([a-zA-Z0-9_$]+)\}\. Release builds don\'t allow debugger switches\. Remove \$\{\2\} from the shortcut, script, or command that starts \$\{\1\}\.`'),
+     r'title:`${\1} Başlatılamıyor`,detail:`${\1}, ${\2} ile başlatılamaz. Yayın sürümleri hata ayıklayıcı anahtarlarına izin vermez. ${\1} uygulamasını başlatan kısayol, betik veya komuttan ${\2} anahtarını kaldırın.`'),
+    (re.compile(r'title:`\$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} Notifications`,body:`\$\{\1\} would like to send you notifications\.`'),
+     r'title:`${\1} Bildirimleri`,body:`${\1} size bildirim göndermek istiyor.`'),
+
+    # OAuth / Proxy / Oturum Acma Bildirimleri
+    ('"Sign-in on this device is restricted by your organization\'s device policy. Sign in with an allowed account to continue."',
+     '"Bu cihazda oturum açma, kuruluşunuzun cihaz ilkesiyle kısıtlanmıştır. Devam etmek için izin verilen bir hesapla oturum açın."'),
+    (re.compile(r'`\$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} - Sign in`'),
+     r'`${\1} - Oturum Aç`'),
+    (re.compile(r'\{message:`Return to \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} to finish signing in\.`,hint:"You can close this tab\."\}'),
+     r'{message:`Oturum açmayı tamamlamak için ${\1} uygulamasına dönün.`,hint:"Bu sekmeyi kapatabilirsiniz."}'),
+    (re.compile(r'message:"This sign-in attempt has ended\.",hint:`Return to \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} and sign in again\.`'),
+     r'message:"Bu oturum açma girişimi sona erdi.",hint:`${\1} uygulamasına dönüp yeniden oturum açın.`'),
+    (re.compile(r'message:`SpaceX\'s sign-on proxy blocked the request, so sign-in didn\'t finish\. Ask your IT team to let \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} reach the sign-in service, then try again\.`'),
+     r'message:`SpaceX oturum açma proxy\'si isteği engellediği için oturum açma tamamlanamadı. BT ekibinizden ${\1} uygulamasının oturum açma hizmetine erişmesine izin vermesini isteyin ve tekrar deneyin.`'),
+    (re.compile(r'message:`SpaceX\'s sign-on proxy blocked the request to renew your session\. \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} keeps retrying\. Ask your IT team to let \$\{\1\} reach the sign-in service\.`'),
+     r'message:`SpaceX oturum açma proxy\'si oturumunuzu yenileme isteğini engelledi. ${\1} yeniden denemeye devam ediyor. BT ekibinizden ${\1} uygulamasının oturum açma hizmetine erişmesine izin vermesini isteyin.`'),
+    (re.compile(r'message:"SpaceX\'s sign-on proxy blocked the request",hint:`Return to \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} for details`'),
+     r'message:"SpaceX oturum açma proxy\'si isteği engelledi",hint:`Ayrıntılar için ${\1} uygulamasına dönün`'),
+    (re.compile(r'message:`\$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} could not open the browser to sign in\.`'),
+     r'message:`${\1} oturum açmak için tarayıcıyı açamadı.`'),
+    (re.compile(r'message:"This sign-in link is not for the current attempt\.",hint:`Return to \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} and try again\.`'),
+     r'message:"Bu oturum açma bağlantısı geçerli girişime ait değil.",hint:`${\1} uygulamasına dönüp tekrar deneyin.`'),
+    (re.compile(r'message:"Sign-in did not complete\.",hint:`Return to \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} and try again\.`'),
+     r'message:"Oturum açma tamamlanamadı.",hint:`${\1} uygulamasına dönüp tekrar deneyin.`'),
+    (re.compile(r'message:"Sign-in failed\.",hint:`Return to \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} and try again\.`'),
+     r'message:"Oturum açma başarısız oldu.",hint:`${\1} uygulamasına dönüp tekrar deneyin.`'),
+    (re.compile(r'message:`The sign-in service did not return an ID token, so \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} cannot verify who signed in\.`'),
+     r'message:`Oturum açma hizmeti bir kimlik belirteci döndürmediğinden ${\1} kimin oturum açtığını doğrulayamıyor.`'),
+    (re.compile(r'message:`\$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} could not sign you in with this account\.`'),
+     r'message:`${\1} bu hesapla oturumunuzu açamadı.`'),
+    (re.compile(r'message:`Signed in to \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} as \$\{([a-zA-Z0-9_$.]+)\}\.`,hint:`You can close this tab and return to \$\{\1\}\.`'),
+     r'message:`${\2} olarak ${\1} içinde oturum açıldı.`,hint:`Bu sekmeyi kapatıp ${\1} uygulamasına dönebilirsiniz.`'),
+    ('message:"Sign-in timed out. Try again."', 'message:"Oturum açma zaman aşımına uğradı. Tekrar deneyin."'),
+    ('message:"Sign-in was cancelled."', 'message:"Oturum açma iptal edildi."'),
+    ('message:"Sign-in failed unexpectedly. Try again."', 'message:"Oturum açma beklenmedik biçimde başarısız oldu. Tekrar deneyin."'),
+    ('message:"Your session expired. Sign in again."', 'message:"Oturumunuzun süresi doldu. Yeniden oturum açın."'),
+    ('message:"Your session ended. Sign in again."', 'message:"Oturumunuz sona erdi. Yeniden oturum açın."'),
+    (re.compile(r'message:`This account has no verified email, so it can\'t sign in to \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\}\. \(\$\{([a-zA-Z0-9_$.]+)\}\)`'),
+     r'message:`Bu hesapta doğrulanmış bir e-posta olmadığından ${\1} içinde oturum açılamıyor. (${\2})`'),
+    (re.compile(r'message:`\$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} could not verify the sign-in \(\$\{([a-zA-Z0-9_$.]+)\}\)\.`'),
+     r'message:`${\1} oturum açmayı doğrulayamadı (${\2}).`'),
+    (re.compile(r'`This account can\'t sign in to \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} on this device\. Use an account with a verified email at: \$\{([a-zA-Z0-9_$]+)\}\.`'),
+     r'`Bu hesap bu cihazda ${\1} içinde oturum açamaz. Şu etki alanında doğrulanmış e-postaya sahip bir hesap kullanın: ${\2}.`'),
+    (re.compile(r'`Accounts at \$\{([a-zA-Z0-9_$.]+)\} can\'t sign in to \$\{([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\))\} on this device\. Use an account with a verified email at: \$\{([a-zA-Z0-9_$]+)\}\.`'),
+     r'`${\1} hesapları bu cihazda ${\2} içinde oturum açamaz. Şu etki alanında doğrulanmış e-postaya sahip bir hesap kullanın: ${\3}.`'),
 ]
 
 
@@ -257,6 +317,29 @@ import * as __cursorTrOs from "node:os";
 '''.lstrip('\n')
 
 
+def patch_text(content, include_ipc=True):
+    """Bellege alinan main.js icerigine MAIN_REPS ve MISSING_IPC_BLOCK uygular."""
+    if MISSING_IPC_MARKER in content:
+        content = content[:content.index(MISSING_IPC_MARKER)].rstrip()
+
+    total_reps = 0
+    for old_pat, new_s in MAIN_REPS:
+        if isinstance(old_pat, re.Pattern):
+            content, cnt = old_pat.subn(new_s, content)
+            total_reps += cnt
+        else:
+            cnt = content.count(old_pat)
+            if cnt > 0:
+                content = content.replace(old_pat, new_s)
+                total_reps += cnt
+
+    if include_ipc:
+        content = content.rstrip() + '\n\n' + MISSING_IPC_BLOCK
+        total_reps += 1
+
+    return content, total_reps
+
+
 def patch_main(fname='main.js'):
     if not os.path.exists(fname):
         print(f'{fname} bulunamadi, atlaniyor.')
@@ -265,22 +348,8 @@ def patch_main(fname='main.js'):
     with io.open(fname, 'r', encoding='utf-8') as f:
         content = f.read()
 
-    if MISSING_IPC_MARKER in content:
-        content = content[:content.index(MISSING_IPC_MARKER)].rstrip()
-
     orig_len = len(content)
-    total_reps = 0
-
-    for old_s, new_s in MAIN_REPS:
-        cnt = content.count(old_s)
-        if cnt > 0:
-            content = content.replace(old_s, new_s)
-            total_reps += cnt
-        else:
-            print(f'  [BILGI] Kalip bulunamadi veya zaten uygulanmis: {old_s[:40]}...')
-
-    content = content.rstrip() + '\n\n' + MISSING_IPC_BLOCK
-    total_reps += 1
+    content, total_reps = patch_text(content, include_ipc=True)
 
     with io.open(fname, 'w', encoding='utf-8', newline='') as f:
         f.write(content)
@@ -294,37 +363,129 @@ def patch_main(fname='main.js'):
         patch_mcp_windows_hide(app_dir, ignore_perm=True)
 
 
+def patch_windows_hide_text(content, rules):
+    """Verilen metne (pat, rep) kurallarini idempotent bicimde uygular."""
+    total_cnt = 0
+    for pat, rep in rules:
+        content, cnt = pat.subn(rep, content)
+        total_cnt += cnt
+    return content, total_cnt
+
+
+WINDOWS_HIDE_TARGETS = [
+    (os.path.join('extensions', 'cursor-mcp', 'dist', 'main.js'), [
+        (re.compile(r'windowsHide:"win32"===([a-zA-Z0-9_$]+)\.platform&&""in \1'),
+         r'windowsHide:"win32"===\1.platform'),
+    ]),
+    (os.path.join('extensions', 'cursor-agent-host', 'dist', 'main.js'), [
+        (re.compile(r'windowsHide:"win32"===([a-zA-Z0-9_$]+)\.platform&&""in \1'),
+         r'windowsHide:"win32"===\1.platform'),
+        (re.compile(r'([a-zA-Z0-9_$]+\.spawn)\(([a-zA-Z0-9_$]+),\["--version"\]\)'),
+         r'\1(\2,["--version"],{windowsHide:!0})'),
+        (re.compile(r'(if\(!this\.path\)throw new Error\("git could not be found in the system\."\);const [a-zA-Z0-9_$]+=\(0,[a-zA-Z0-9_$]+\.[a-zA-Z0-9_$]+\)\([a-zA-Z0-9_$]+\),[a-zA-Z0-9_$]+=\{)(\.\.\.[a-zA-Z0-9_$]+\};)'),
+         r'\1windowsHide:!0,\2'),
+    ]),
+    (os.path.join('extensions', 'cursor-agent-host', 'dist', 'agent-host-daemon', 'dist', 'bin', 'daemon.cjs'), [
+        (re.compile(r'windowsHide:([a-zA-Z0-9_$.]+)\.platform==="win32"&&isElectron\(\)'),
+         r'windowsHide:\1.platform==="win32"'),
+        (re.compile(r'(spawnOptions=\{cwd:workingDirectory,env:[a-zA-Z0-9_$]+,stdio:\["pipe","pipe","pipe"\],detached:process\.platform!=="win32",windowsVerbatimArguments:process\.platform==="win32")(\})'),
+         r'\1,windowsHide:true\2'),
+        (re.compile(r'(execFileOutput=async\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)=>\(await execFileAsync\(\2,\[\.\.\.\3\])(\)\)\.stdout)'),
+         r'\1,{windowsHide:true}\4'),
+        (re.compile(r'(\(0,import_node_child_process\d+\.spawn\)\(spawnArgs\.file,spawnArgs\.args,\{stdio:\["ignore","pipe","pipe"\],env:[a-zA-Z0-9_$]+)(\})'),
+         r'\1,windowsHide:true\2'),
+        (re.compile(r'(\(0,import_node_child_process\d+\.spawn\)\(executable2,args,\{cwd:cwd2,env:mercurialEnv\(\),shell:false)(\})'),
+         r'\1,windowsHide:true\2'),
+        (re.compile(r'(spawnWorkload\(import_node_child_process\d+\.spawn,"ffmpeg",args,\{stdio:\["ignore","ignore","pipe"\])(\})'),
+         r'\1,windowsHide:true\2'),
+        (re.compile(r'(spawnWorkload\(spawnWithPipedOutput,request4\.command,request4\.args,\{stdio:\["ignore","pipe","pipe"\],env:disableNodeCompileCache\(request4\.env\))(\})'),
+         r'\1,windowsHide:true\2'),
+        (re.compile(r'(\(0,import_node_child_process\d+\.spawn\)\(file2,hardenedArgs,\{\.\.\.rest,env:withGitEnv\(hardenedArgs,env2\))(\})'),
+         r'\1,windowsHide:true\2'),
+        (re.compile(r'(spawnWorkload\(gitExecFile,"git",args,\{cwd:cwd2,timeout:timeout2,\s*killSignal:"SIGKILL",maxBuffer:8388608,env:\{GIT_OPTIONAL_LOCKS:"0"\})(\})'),
+         r'\1,windowsHide:true\2'),
+        (re.compile(r'(spawnWorkload\(import_node_child_process\d+\.execFileSync,binaryPath,args,\{stdio:\["ignore","ignore","pipe"\],timeout:PREFLIGHT_PROBE_TIMEOUT_MS,env:env2,shell:false)(\})'),
+         r'\1,windowsHide:true\2'),
+        (re.compile(r'(spawnWorkload\(execFileUtf8Async2,"ffprobe",\[[^\]]+\],\{encoding:"utf8")(\})'),
+         r'\1,windowsHide:true\2'),
+    ]),
+    (os.path.join('out', 'vs', 'code', 'electron-utility', 'mcpProcess', 'mcpProcessMain.js'), [
+        (re.compile(r'(\{stdio:\["ignore","ignore","pipe"\],timeout:[a-zA-Z0-9_$]+,env:[a-zA-Z0-9_$]+,shell:!1)(\})'),
+         r'\1,windowsHide:!0\2'),
+    ]),
+    (os.path.join('molten', 'dist', 'electron-main', 'host.cjs'), [
+        (re.compile(r'(\(0,[a-zA-Z0-9_$]+\.spawn\)\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,\{detached:!0,stdio:"ignore",env:[a-zA-Z0-9_$]+\(process\.env\))(\})'),
+         r'\1,windowsHide:!0\2'),
+    ]),
+    (os.path.join('molten', 'dist', 'pty-host', 'pty-host.cjs'), [
+        (re.compile(r'(\(0,[a-zA-Z0-9_$]+\.fork\)\([a-zA-Z0-9_$]+\.resolve\("\./conpty_console_list_agent"\),\[String\([a-zA-Z0-9_$]+\)\])(\))'),
+         r'\1,{silent:!0,windowsHide:!0}\2'),
+    ]),
+    (os.path.join('molten', 'node_modules', '@lydell', 'node-pty', 'windowsPtyAgent.js'), [
+        (re.compile(r"(child_process_1\.fork\(path\.join\(__dirname, 'conpty_console_list_agent'\), \[_this\._innerPid\.toString\(\)\])(\))"),
+         r'\1, { silent: true, windowsHide: true }\2'),
+    ]),
+    (os.path.join('node_modules', 'node-pty', 'lib', 'windowsPtyAgent.js'), [
+        (re.compile(r"(child_process_1\.fork\(path\.join\(__dirname, 'conpty_console_list_agent'\), \[_this\._innerPid\.toString\(\)\])(\))"),
+         r'\1, { silent: true, windowsHide: true }\2'),
+    ]),
+    (os.path.join('molten', 'dist', 'cursor-files', 'cursor-files.js'), [
+        (re.compile(r'(\(0,[a-zA-Z0-9_$]+\.execFile\)\("git",[a-zA-Z0-9_$]+,\{cwd:[a-zA-Z0-9_$]+,maxBuffer:[a-zA-Z0-9_$]+,env:\{\.\.\.process\.env,GIT_OPTIONAL_LOCKS:"0",LC_ALL:"C"\})(\})'),
+         r'\1,windowsHide:!0\2'),
+        (re.compile(r'(\(0,[a-zA-Z0-9_$]+\.spawn\)\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,\{detached:!0,stdio:\["ignore",[a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+\])(\})'),
+         r'\1,windowsHide:!0\2'),
+    ]),
+    (os.path.join('molten', 'dist', 'engine', 'engine.cjs'), [
+        (re.compile(r'(\(0,[a-zA-Z0-9_$]+\.promisify\)\([a-zA-Z0-9_$]+\.execFile\),[a-zA-Z0-9_$]+=async\(([a-zA-Z0-9_$]+),([a-zA-Z0-9_$]+)\)=>\(await [a-zA-Z0-9_$]+\(\2,\[\.\.\.\3\])(\)\)\.stdout)'),
+         r'\1,{windowsHide:!0}\4'),
+        (re.compile(r'(\(0,[a-zA-Z0-9_$]+\.spawn\)\([a-zA-Z0-9_$]+,\["--mcp-stdio","--conversation-id",[a-zA-Z0-9_$]+\],\{stdio:\["pipe","pipe","ignore"\])(\})'),
+         r'\1,windowsHide:!0\2'),
+        (re.compile(r'(\(0,[a-zA-Z0-9_$]+\.spawn\)\([a-zA-Z0-9_$]+,\[[a-zA-Z0-9_$]+\],\{detached:!0,stdio:"ignore")(\})'),
+         r'\1,windowsHide:!0\2'),
+    ]),
+    (os.path.join('molten', 'dist', 'engine', 'grove-client.cjs'), [
+        (re.compile(r'([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,e\.command,e\.args,\{stdio:\["ignore","pipe","pipe"\],env:[a-zA-Z0-9_$]+\(e\.env\))(\})'),
+         r'\1,windowsHide:!0\2'),
+    ]),
+    (os.path.join('molten', 'dist', 'engine', 'local-marketplace.cjs'), [
+        (re.compile(r'([a-zA-Z0-9_$]+\.spawn)\(([a-zA-Z0-9_$]+),\["--version"\]\)'),
+         r'\1(\2,["--version"],{windowsHide:!0})'),
+        (re.compile(r'(=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,\{\.\.\.[a-zA-Z0-9_$]+,encoding:[a-zA-Z0-9_$]+,env:[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+\))(\})'),
+         r'\1,windowsHide:!0\2'),
+    ]),
+    (os.path.join('molten', 'dist', 'engine', 'plugins-loader.cjs'), [
+        (re.compile(r'([a-zA-Z0-9_$]+\.spawn)\(([a-zA-Z0-9_$]+),\["--version"\]\)'),
+         r'\1(\2,["--version"],{windowsHide:!0})'),
+        (re.compile(r'(=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,\{\.\.\.[a-zA-Z0-9_$]+,encoding:[a-zA-Z0-9_$]+,env:[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+\))(\})'),
+         r'\1,windowsHide:!0\2'),
+    ]),
+    (os.path.join('molten', 'dist', 'engine', 'plugins-worker.cjs'), [
+        (re.compile(r'([a-zA-Z0-9_$]+\.spawn)\(([a-zA-Z0-9_$]+),\["--version"\]\)'),
+         r'\1(\2,["--version"],{windowsHide:!0})'),
+        (re.compile(r'(=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,\{\.\.\.[a-zA-Z0-9_$]+,encoding:[a-zA-Z0-9_$]+,env:[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+\))(\})'),
+         r'\1,windowsHide:!0\2'),
+    ]),
+]
+
+
 def patch_mcp_windows_hide(app_dir=r'C:\Program Files\cursor\resources\app', ignore_perm=False):
     """Cursor MCP eklentilerindeki `"" in process` / `isElectron()` windowsHide bugini ve eksik bayraklari duzeltir."""
-    targets = [
-        (os.path.join(app_dir, 'extensions', 'cursor-mcp', 'dist', 'main.js'),
-         re.compile(r'windowsHide:"win32"===([a-zA-Z0-9_$]+)\.platform&&""in \1'),
-         r'windowsHide:"win32"===\1.platform'),
-        (os.path.join(app_dir, 'extensions', 'cursor-agent-host', 'dist', 'main.js'),
-         re.compile(r'windowsHide:"win32"===([a-zA-Z0-9_$]+)\.platform&&""in \1'),
-         r'windowsHide:"win32"===\1.platform'),
-        (os.path.join(app_dir, 'extensions', 'cursor-agent-host', 'dist', 'agent-host-daemon', 'dist', 'bin', 'daemon.cjs'),
-         re.compile(r'windowsHide:([a-zA-Z0-9_$.]+)\.platform==="win32"&&isElectron\(\)'),
-         r'windowsHide:\1.platform==="win32"'),
-        (os.path.join(app_dir, 'out', 'vs', 'code', 'electron-utility', 'mcpProcess', 'mcpProcessMain.js'),
-         re.compile(r'(\{stdio:\["ignore","ignore","pipe"\],timeout:[a-zA-Z0-9_$]+,env:[a-zA-Z0-9_$]+,shell:!1)(\})'),
-         r'\1,windowsHide:!0\2'),
-    ]
-    for p, pat, rep in targets:
+    for rel_path, rules in WINDOWS_HIDE_TARGETS:
+        p = os.path.join(app_dir, rel_path)
         if not os.path.exists(p):
             continue
         with io.open(p, 'r', encoding='utf-8') as f:
             s = f.read()
-        s2, cnt = pat.subn(rep, s)
+        s2, cnt = patch_windows_hide_text(s, rules)
         if cnt > 0:
             try:
                 with io.open(p, 'w', encoding='utf-8', newline='') as f:
                     f.write(s2)
-                print(f'[{os.path.relpath(p, app_dir)}] {cnt} windowsHide duzeltmesi uygulandi.')
+                print(f'[{rel_path}] {cnt} windowsHide duzeltmesi uygulandi.')
             except PermissionError:
                 if not ignore_perm:
                     raise
-                print(f'[{os.path.relpath(p, app_dir)}] Yazma izni bekleniyor (dagitim sonrasinda uygulanacak).')
+                print(f'[{rel_path}] Yazma izni bekleniyor (dagitim sonrasinda uygulanacak).')
 
 
 if __name__ == '__main__':

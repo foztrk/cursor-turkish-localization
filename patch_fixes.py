@@ -6,48 +6,26 @@ import io
 import re
 
 REPS = [
-    # Bozuk karakter onarimi (Codex'ten kalan kodlama hatasi)
     ('Ajan, ba�lam, ara� ekleyin...', 'Ajan, bağlam, araç ekleyin...'),
     ('bulmas�n� veya �zetlemesini', 'bulmasını veya özetlemesini'),
-    # Sohbet paneli / sekme menusu
     ('title:"Toggle Chat Pane"', 'title:"Sohbet Panelini Aç/Kapat"'),
     ('value:"Close Tab"', 'value:"Sekmeyi Kapat"'),
     ('value:"Close Other Tabs"', 'value:"Diğer Sekmeleri Kapat"'),
     ('value:"Close All Tabs"', 'value:"Tüm Sekmeleri Kapat"'),
     ('value:"Open Tab as Editor"', 'value:"Sekmeyi Düzenleyici Olarak Aç"'),
     ('"How did the agent do?"', '"Ajan nasıl iş çıkardı?"'),
-    # Ajan eylem etiketleri (dokum ozetleri)
-    ('action:"Explored"', 'action:"Keşfetti"'),
-    ('?"Exploring":"Explored"', '?"Keşfediyor":"Keşfetti"'),
-    ('??"Explored"', '??"Keşfetti"'),
-    # Git ve PR'lar / Tarayici ayarlari
-    ('==="externalBrowser"?"Default Browser":"Inside Cursor"', '==="externalBrowser"?"Varsayılan Tarayıcı":"Cursor İçinde"'),
     ('`Browser Tab: ${', '`Tarayıcı Sekmesi: ${'),
     ('"Browser Tab"', '"Tarayıcı Sekmesi"'),
     ('"Connected to Browser Tab"', '"Tarayıcı Sekmesine Bağlı"'),
-    ('"Use a preview box instead of streaming responses directly into the shell"', '"Yanıtları doğrudan kabuğa akıtmak yerine bir önizleme kutusu kullan"'),
-    # Connect butonu (karsilastirmayla tutarli cift tarafli degisim)
     ('?"Connect":"Add"', '?"Bağlan":"Ekle"'),
     ('==="Connect")', '==="Bağlan")'),
     ('"Reconnect":"Connect"', '"Yeniden Bağlan":"Bağlan"'),
-    ('"idle"?"Connect":', '"idle"?"Bağlan":'),
-    ('"Connecting...":"Connect"', '"Bağlanıyor...":"Bağlan"'),
     ('children:"Connect"', 'children:"Bağlan"'),
-    ('?I?"Connect":"Save"', '?I?"Bağlan":"Kaydet"'),
     ('title:{value:"Connect Slack",original:"Connect Slack"}', 'title:{value:"Slack\'i Bağla",original:"Connect Slack"}'),
-    # Metin Boyutu acilir listesi
-    ('case .85:return"Small";case 1:return"Default";case 1.15:return"Large";case 1.3:return"Extra Large"',
-     'case .85:return"Küçük";case 1:return"Varsayılan";case 1.15:return"Büyük";case 1.3:return"Çok Büyük"'),
-    # Glass ust menu bolme
+    ('case .85:return"Small";case 1:return"Default";case 1.15:return"Large";case 1.3:return"Extra Large"', 'case .85:return"Küçük";case 1:return"Varsayılan";case 1.15:return"Büyük";case 1.3:return"Çok Büyük"'),
     ('?"New Worktree":', '?"Yeni Çalışma Ağacı":'),
-    # Depo secici menusu (Glass)
-    ('"Search folders, repos..."', '"Klasörlerde, depolarda ara..."'),
-    ('?"This PC":mr?"This Mac":"This Computer"', '?"Bu Bilgisayar":mr?"Bu Mac":"Bu Bilgisayar"'),
-    ('?"This PC":_r?"This Mac":"This Computer"', '?"Bu Bilgisayar":_r?"Bu Mac":"Bu Bilgisayar"'),
-    ('?"This PC":Ai?"This Mac":"This Computer"', '?"Bu Bilgisayar":Ai?"Bu Mac":"Bu Bilgisayar"'),
     ('?"Self-Hosted Worker":"Remote Control"', '?"Yerel Çalıştırıcı":"Uzaktan Denetim"'),
     ('label:i?"Searching...":"Loading..."', 'label:i?"Aranıyor...":"Yükleniyor..."'),
-    ('h="Loading...":s.length===0&&(h=i?"No branches found":"No branches available")', 'h="Yükleniyor...":s.length===0&&(h=i?"Dal bulunamadı":"Kullanılabilir dal yok")'),
     ('row:{kind:"progress",label:"Loading..."}', 'row:{kind:"progress",label:"Yükleniyor..."}'),
     ('row:{kind:"empty",label:t.query||n?"No branches found":"No branches available"}', 'row:{kind:"empty",label:t.query||n?"Dal bulunamadı":"Kullanılabilir dal yok"}'),
     ('label:n?"Searching...":"Loading..."', 'label:n?"Aranıyor...":"Yükleniyor..."'),
@@ -57,58 +35,27 @@ REPS = [
     (':"Enter a valid Git branch name":"Enter a branch name"', ':"Geçerli bir Git dal adı girin":"Bir dal adı girin"'),
     ('`On ${', '`${'),
     ('?"Repos":"Workspaces"', '?"Depolar":"Çalışma Alanları"'),
-    ('groupLabel:"Repos"', 'groupLabel:"Depolar"'),
-    ('?"Cloud":"Repos"', '?"Bulut":"Depolar"'),
-    # Gizlilik acilir listesi (HTML govdeli secenekler)
-    ('<div><div>Share Data</div><div>Improve Cursor for everyone', '<div><div>Verileri Paylaş</div><div>Cursor\'ı herkes için iyileştirin'),
-    ('<div><div>Privacy Mode</div><div>No training. Code may be stored for Background Agent and other features.', '<div><div>Gizlilik Modu</div><div>Eğitim yok. Kod, Arka Plan Ajanı ve diğer özellikler için depolanabilir.'),
-    ('<div><div>Privacy Mode (Legacy)</div><div>No training and no storage. Background Agent and other features that require code storage will be disabled.', '<div><div>Gizlilik Modu (Eski)</div><div>Eğitim yok ve depolama yok. Kod depolaması gerektiren Arka Plan Ajanı ve diğer özellikler devre dışı bırakılır.'),
     ('"Share Data"', '"Verileri Paylaş"'),
-    # Gorunum ayarlari
     ('"UI Font Family"', '"Arayüz Yazı Tipi Ailesi"'),
     ('"Code Font Family"', '"Kod Yazı Tipi Ailesi"'),
     ('"System font"', '"Sistem Yazı Tipi"'),
     ('"System monospace"', '"Sistem Eş Aralıklı"'),
     ('label:"System"', 'label:"Sistem"'),
-    # Ajanlar / Tarayici ayarlari
     ('"Send Right Away"', '"Hemen Gönder"'),
-    ('"Open Web Links in Browser"', '"Web Bağlantılarını Tarayıcıda Aç"'),
-    # Fark inceleme ipuclari ve baglam paneli
     ('"Accept all changes"', '"Tüm Değişiklikleri Kabul Et"'),
     ('"Context Usage"', '"Bağlam Kullanımı"'),
     ('% Full', '% Dolu'),
     ("don't show again", 'bir daha gösterme'),
-    # Hiyerarsik Cursor Ignore (React Ayarlar sayfasi, getter tabanli aciklama -
-    # patch_settings.py'deki statik description eslemesi bunu yakalayamiyordu)
-    ('label:"Hierarchical Cursor Ignore",get description(){return`Apply .cursorignore files to all subdirectories${n()?" (controlled by admin)":""}. Changing this setting requires restarting Cursor.`',
-     'label:"Hiyerarşik Cursor Yoksayması",get description(){return`.cursorignore dosyalarını tüm alt dizinlere uygula${n()?" (yönetici tarafından denetleniyor)":""}. Bu ayarın değiştirilmesi Cursor\'ın yeniden başlatılmasını gerektirir.`'),
-    # Profil sayfasi (Glass bundle'inda yasiyor, IDE penceresinde de bu bundle'dan gosteriliyor)
-    ('children:["Profile Image",', 'children:["Profil Resmi",'),
-    ('children:y===null?"Upload image":"Change image"}', 'children:y===null?"Resim Yükle":"Resmi Değiştir"}'),
-    ('description:u?"When enabled, your cursor.com profile page is visible to anyone with the link.":"Public profiles are disabled by your team admin.",label:"Public Profile"',
-     'description:u?"Etkinleştirildiğinde, cursor.com profil sayfanız bağlantıya sahip herkese görünür olur.":"Herkese açık profiller ekip yöneticiniz tarafından devre dışı bırakılmış.",label:"Herkese Açık Profil"'),
-    ('"aria-label":"Public Profile"', '"aria-label":"Herkese Açık Profil"'),
-    ('label:"Email",children:Cw("span",{className:"glass-b3', 'label:"E-posta",children:Cw("span",{className:"glass-b3'),
-    ('actionTitle:"Configure Team MCP Servers"', 'actionTitle:"Ekip MCP Sunucularını Yapılandır"'),
-    # Mikrofon / Dikte ve Sesli Giris ipuclari (React kbd/degisken yapisina dokunmadan)
     ('children:["Click or hold ",', 'children:["Dikte etmek için tıklayın veya ",'),
     ('," to dictate"]}', '," tuşuna basılı tutun"]}'),
     ('`Voice Input (${', '`Sesli Giriş (${'),
     ('"Starting voice input\\u2026"', '"Sesli Giriş Başlatılıyor\\u2026"'),
     ('"Voice input unavailable"', '"Sesli Giriş Kullanılamıyor"'),
     ('"Start voice input"', '"Sesli Girişi Başlat"'),
-    ('"Send voice input"', '"Sesli Girişi Gönder"'),
     ('"Cancel recording"', '"Kaydı İptal Et"'),
     ('"Stop voice recording"', '"Ses Kaydını Durdur"'),
     ('"Voice chat is using the microphone"', '"Sesli sohbet mikrofonu kullanıyor"'),
-    # Bildirim Merkezi (Notification Center NLS fallback)
-    (',title:Ae(3838,"Clear All Notifications")', ',title:Ae(3838,"Tüm Bildirimleri Temizle")'),
-    (',title:At(3838,"Clear All Notifications")', ',title:At(3838,"Tüm Bildirimleri Temizle")'),
-    (',title:Ae(3840,"Hide Notifications")', ',title:Ae(3840,"Bildirimleri Gizle")'),
-    (',title:At(3840,"Hide Notifications")', ',title:At(3840,"Bildirimleri Gizle")'),
-    # Hata Ayiklama / Reproduction Steps Arayuzu
     ('class=debug-logs-title>Debug Logs', 'class=debug-logs-title>Hata Ayıklama Günlükleri'),
-    ('children:"Debug Logs"', 'children:"Hata Ayıklama Günlükleri"'),
     ('class=debug-logs-empty>Waiting for log entries...', 'class=debug-logs-empty>Günlük girişleri bekleniyor...'),
     ('class=composer-debug-reproduction-toolbar-title>Reproduction Steps', 'class=composer-debug-reproduction-toolbar-title>Yeniden Oluşturma Adımları'),
     ('children:"Reproduction Steps"', 'children:"Yeniden Oluşturma Adımları"'),
@@ -116,158 +63,42 @@ REPS = [
     ('fallbackValues:{proceed_instructions:"Issue reproduced, please proceed"', 'fallbackValues:{proceed_instructions:"Sorun yeniden oluşturuldu, lütfen devam edin"'),
     ('??"Issue reproduced, please proceed"', '??"Sorun yeniden oluşturuldu, lütfen devam edin"'),
     ('return"Enter additional context about the issue"', 'return"Sorun hakkında ek bağlam girin"'),
-    ('details:"available tools"', 'details:"kullanılabilir araçlar"'),
-    # Ajan Aktivite Ozeti Sayaclari (files, searches, fetches, etc.)
-    ('director${o===1?"y":"ies"}', 'dizin'),
-    ('a=>`${a} file${a===1?"":"s"}`', 'a=>`${a} dosya`'),
-    ('compactText:o?"1 file":void 0', 'compactText:o?"1 dosya":void 0'),
-    ('${e.searches} search${e.searches===1?"":"es"}', '${e.searches} arama'),
-    ('${t.searches} search${t.searches===1?"":"es"}', '${t.searches} arama'),
-    ('${e.fetches} fetch${e.fetches===1?"":"es"}', '${e.fetches} istek'),
-    ('${t.fetches} fetch${t.fetches===1?"":"es"}', '${t.fetches} istek'),
-    ('text:"lints"', 'text:"sorun denetimi"'),
-    ('browser action${s===1?"":"s"}', 'tarayıcı eylemi'),
-    ('ran ${t} command${t===1?"":"s"}', '${t} komut çalıştırıldı'),
-    ('ran ${e} command${e===1?"":"s"}', '${e} komut çalıştırıldı'),
-    ('${t} image${t===1?"":"s"}', '${t} görsel'),
-    ('${e} image${e===1?"":"s"}', '${e} görsel'),
-    ('${t} agent${t===1?"":"s"}', '${t} alt ajan'),
-    ('${e} agent${e===1?"":"s"}', '${e} alt ajan'),
-
-    # === Voice (Ses) Ayarları & Mikrofon ===
     ('="Agent Voice"', '="Ajan Sesi"'),
     ('title:"Voice"', 'title:"Ses"'),
     ('accessibleLabel:"Voice"', 'accessibleLabel:"Ses"'),
     (',voice:"Voice",', ',voice:"Ses",'),
     ('placeholder:"Choose a voice"', 'placeholder:"Bir ses seçin"'),
-    ('options:[{value:"",label:"System Default"}', 'options:[{value:"",label:"Sistem Varsayılanı"}'),
     ('{auto:"Auto-detect"', '{auto:"Otomatik Algıla"'),
-    ('description:"Default voice for voice chats. Changing the voice plays a short sample."', 'description:"Sesli sohbetler için varsayılan ses. Sesi değiştirmek kısa bir örnek oynatır."'),
-    ('description:"How quickly the voice speaks in voice chats."', 'description:"Sesin sesli sohbetlerde konuşma hızı."'),
     ('description:"How quickly the voice speaks in voice chats"', 'description:"Sesin sesli sohbetlerde konuşma hızı"'),
-    ('{description:"Language used in voice chats.",label:"Language",', '{description:"Sesli sohbetlerde kullanılan dil.",label:"Dil",'),
     ('{label:"Language",description:"Language used in voice chats"', '{label:"Dil",description:"Sesli sohbetlerde kullanılan dil"'),
-    ('{description:"Microphone used in voice chats.",label:"Microphone",', '{description:"Sesli sohbetlerde kullanılan mikrofon.",label:"Mikrofon",'),
-    ('{label:"Microphone",description:"Microphone used in voice chats"', '{label:"Mikrofon",description:"Sesli sohbetlerde kullanılan mikrofon"'),
     ('voice:{label:"Submit Keywords",description:"Words that send your prompt while you dictate. Voice chats ignore them."}', 'voice:{label:"Gönderme Anahtar Kelimeleri",description:"Dikte ederken isteminizi gönderen kelimeler. Sesli sohbetler bunları yok sayar."}'),
-    ('nd("voice","submit-keywords",{label:"Submit Keywords"', 'nd("voice","submit-keywords",{label:"Gönderme Anahtar Kelimeleri"'),
     ('description:"Words that send your prompt while you dictate"', 'description:"Dikte ederken isteminizi gönderen kelimeler"'),
-
-    # === Bağlam Ekleme (Attach / Menüler) ===
     ('{image:"Image",attachments:"Attach","cloud-files":"Attach"}', '{image:"Görsel",attachments:"Ekle","cloud-files":"Ekle"}'),
-    ('searchAliases:we==="Attach"?["File","Files"]:void 0', 'searchAliases:we==="Ekle"?["Dosya","Dosyalar","File","Files"]:void 0'),
-    ('searchAliases:de==="Attach"?["File","Files"]:void 0', 'searchAliases:de==="Ekle"?["Dosya","Dosyalar","File","Files"]:void 0'),
-
-    # === This PC ve Çalıştırıcı Gösterim Fallback'leri ===
-    ('"This PC (Yerel Çalıştırıcı)"', '"Bu Bilgisayar (Yerel Çalıştırıcı)"'),
-    ('"This PC (Uzaktan Denetim)"', '"Bu Bilgisayar (Uzaktan Denetim)"'),
-    ('"Search This PC..."', '"Bu Bilgisayarda Ara..."'),
-
-    # === Sistem Tepsisi ve Proje Seçici "No Repo" -> "Depo Yok" ===
     ('="No Repo"', '="Depo Yok"'),
-    ('TPs="No-repo Automations"', 'TPs="Deposuz Otomasyonlar"'),
     ('"No-repo Automations"', '"Deposuz Otomasyonlar"'),
-
-    # === Ortam Seçici (Environment Selector) ===
     ('??"Select Environment"', '??"Ortam Seç"'),
-    ('title:"Select Environment"', 'title:"Ortam Seç"'),
     (', select environment`', ', ortam seç`'),
-
-    # === Depo Seçici Alt Menüleri (Bu Bilgisayar / Uzak) ===
     ('"Search remote repos..."', '"Uzak depolarda ara..."'),
-    ('children:"No repos"', 'children:"Depo Yok"'),
     ('?"No repos":"No projects"', '?"Depo Yok":"Proje Yok"'),
-
-    # === Bilgisayar Kullanımı (Computer Use) ===
-    ('title:"Computer Use"', 'title:"Bilgisayar Kullanımı"'),
-    ('label:"Computer Use"', 'label:"Bilgisayar Kullanımı"'),
-    ('"Always-allowed apps: Cursor can use these in any chat without asking. Remove one to be asked again."',
-     '"Her zaman izin verilen uygulamalar: Cursor bunları herhangi bir sohbette sormadan kullanabilir. Tekrar sorulması için birini kaldırın."'),
-    ('"No always-allowed apps yet. Choose Always Allow when Cursor asks to use an app."',
-     '"Henüz her zaman izin verilen uygulama yok. Cursor bir uygulamayı kullanmak için izin istediğinde Her Zaman İzin Ver\'i seçin."'),
     ('"Enable Computer Use"', '"Bilgisayar Kullanımını Etkinleştir"'),
-    ('"Allow Cursor to use your computer."', '"Cursor\'ın bilgisayarınızı kullanmasına izin verin."'),
-    ('"Cursor Computer Use is not available in this build"', '"Cursor Bilgisayar Kullanımı bu derlemede kullanılamıyor"'),
     ('"Computer Use is ready"', '"Bilgisayar Kullanımı hazır"'),
-
-    # === Modeller Sayfası (Refresh model list) ===
     ('?"Refreshing model list":"Refresh model list"', '?"Model Listesi Yenileniyor":"Model Listesini Yenile"'),
     ('?"Refreshing...":"Refresh model list"', '?"Yenileniyor...":"Model Listesini Yenile"'),
     ('"Refresh model list"', '"Model Listesini Yenile"'),
-
-    # === Özelleştir / Beceriler Eşitleme Kartı ===
     ('offerTitle:"Use your skills with Cloud Agents"', 'offerTitle:"Becerilerinizi Bulut Ajanlarıyla kullanın"'),
-    ('offerDescription:"Sync your local skills to use them with Cloud Agents. Any changes will update automatically."',
-     'offerDescription:"Bulut Ajanlarıyla kullanmak için yerel becerilerinizi eşitleyin. Yapılan değişiklikler otomatik olarak güncellenir."'),
+    ('offerDescription:"Sync your local skills to use them with Cloud Agents. Any changes will update automatically."', 'offerDescription:"Bulut Ajanlarıyla kullanmak için yerel becerilerinizi eşitleyin. Yapılan değişiklikler otomatik olarak güncellenir."'),
     ('offerAction:"Sync"', 'offerAction:"Eşitle"'),
     ('offerDismiss:"Not now"', 'offerDismiss:"Şimdi Değil"'),
-    ('?"Syncing your skills\\u2026":"Moving your skills back to this machine\\u2026"',
-     '?"Becerileriniz eşitleniyor\\u2026":"Becerileriniz bu makineye geri taşınıyor\\u2026"'),
-    ('{text:"Not now"}', '{text:"Şimdi Değil"}'),
-
-    # === Yanıt Değerlendirme Tooltipleri (Thumbs Up / Down) ===
-    ('t==="up"?"Good Response":"Bad Response"', 't==="up"?"İyi Yanıt":"Kötü Yanıt"'),
-    ('t===`up`?`Good Response`:`Bad Response`', 't===`up`?`İyi Yanıt`:`Kötü Yanıt`'),
-    ('s=i===void 0?"Good Response":i,o=r===void 0?"Bad Response":r', 's=i===void 0?"İyi Yanıt":i,o=r===void 0?"Kötü Yanıt":r'),
-    ('value:"up",children:"Good Response"', 'value:"up",children:"İyi Yanıt"'),
-    ('value:"down",children:"Bad Response"', 'value:"down",children:"Kötü Yanıt"'),
-    ('"aria-label":t==="up"?"Thumbs up":"Thumbs down"', '"aria-label":t==="up"?"İyi yanıt":"Kötü yanıt"'),
-    ('children:"Good Response"', 'children:"İyi Yanıt"'),
-    ('children:"Bad Response"', 'children:"Kötü Yanıt"'),
-    ('children:`Good Response`', 'children:`İyi Yanıt`'),
-    ('children:`Bad Response`', 'children:`Kötü Yanıt`'),
-
-    # === Proje ve Ortamlar / Makineler Açılır Menüleri ===
-    ('label:"Environments"', 'label:"Ortamlar"'),
-    ('title:"Environments"', 'title:"Ortamlar"'),
-    ('label:`Environments`', 'label:`Ortamlar`'),
-    ('title:`Environments`', 'title:`Ortamlar`'),
-    ('children:`Environments`', 'children:`Ortamlar`'),
-    ('children:"Environments"', 'children:"Ortamlar"'),
+    ('?"Syncing your skills\\u2026":"Moving your skills back to this machine\\u2026"', '?"Becerileriniz eşitleniyor\\u2026":"Becerileriniz bu makineye geri taşınıyor\\u2026"'),
     ('title:"My Machines"', 'title:"Makinelerim"'),
-    ('title:`My Machines`', 'title:`Makinelerim`'),
-    ('title:"Pools"', 'title:"Havuzlar"'),
-    ('title:`Pools`', 'title:`Havuzlar`'),
-    ('placeholder:"Search machines and pools"', 'placeholder:"Makinelerde ve havuzlarda ara..."'),
-    ('placeholder:`Search machines and pools`', 'placeholder:`Makinelerde ve havuzlarda ara...`'),
-    ('placeholder:"Search environments"', 'placeholder:"Ortamlarda ara..."'),
-    ('placeholder:`Search environments`', 'placeholder:`Ortamlarda ara...`'),
-    ('["My Machines",', '["Makinelerim",'),
-    ('[`My Machines`,', '[`Makinelerim`,'),
-    ('["Other Pools",', '["Diğer Havuzlar",'),
-    ('[`Other Pools`,', '[`Diğer Havuzlar`,'),
-    ('["Any Repo",', '["Herhangi Bir Depo",'),
-    ('[`Any Repo`,', '[`Herhangi Bir Depo`,'),
-    ('ee=`Machines`', 'ee=`Makineler`'),
-    ('children:`Machines`', 'children:`Makineler`'),
-    ('children:"Machines"', 'children:"Makineler"'),
-    ('"aria-label":`Remote Machines`', '"aria-label":`Uzak Makineler`'),
-    ('"aria-label":"Remote Machines"', '"aria-label":"Uzak Makineler"'),
-    ('children:`Remote Machines`', 'children:`Uzak Makineler`'),
-    ('children:"Remote Machines"', 'children:"Uzak Makineler"'),
-
-    # === Alt Çubuk Cloud Butonu ===
-    ('let n=e??`Cloud`', 'let n=e??`Bulut`'),
-    ('ariaLabel:e===void 0?`Run on Cloud`:`Run on Cloud and ${e}`', 'ariaLabel:e===void 0?`Bulutta Çalıştır`:`Bulutta ve ${e} üzerinde çalıştır`'),
-    ('ariaLabel:e===void 0?`Run on Cloud and ${t}`:`Run on Cloud, ${e}`', 'ariaLabel:e===void 0?`Bulutta ve ${t} üzerinde çalıştır`:`Bulutta, ${e} üzerinde çalıştır`'),
-    ('title:`Target environment: cloud`', 'title:`Hedef ortam: bulut`'),
-    ('label:`Continue in Cloud`', 'label:`Bulutta Devam Et`'),
-    (':`Move to Cloud`', ':`Buluta Taşı`'),
-    ('label:`Cloud`', 'label:`Bulut`'),
     ('label:"Cloud"', 'label:"Bulut"'),
-
-    # === Sol Menü Ajan / Proje Sağ Tık (Context) Menüsü ===
     ('case"move-agent":return e.isProject?void 0:"Move to"', 'case"move-agent":return e.isProject?void 0:"Taşı"'),
-    ('case"move-to-section":return e.isPinned&&!n?void 0:"Move to"', 'case"move-to-section":return e.isPinned&&!n?void 0:"Taşı"'),
     ('case"add-to-project":return"Add to Project"', 'case"add-to-project":return"Projeye Ekle"'),
     ('case"open-agent-in-web":return"Open in Web"', 'case"open-agent-in-web":return"Web\'de Aç"'),
     ('case"open-agent-in-new-window":return"Open in New Window"', 'case"open-agent-in-new-window":return"Yeni Pencerede Aç"'),
     ('case"archive-agents-below":return!e.isArchived&&i.archive?"Archive All Below":void 0', 'case"archive-agents-below":return!e.isArchived&&i.archive?"Aşağıdakilerin Tümünü Arşivle":void 0'),
     ('case"unarchive-agent":return e.isArchived?"Unarchive":void 0', 'case"unarchive-agent":return e.isArchived?"Arşivden Çıkar":void 0'),
     ('case"invite-to-project":return"Invite"', 'case"invite-to-project":return"Davet Et"'),
-    ('function gRy(t){return t?"Mark as Read":"Mark as Unread"}', 'function gRy(t){return t?"Okundu Olarak İşaretle":"Okunmadı Olarak İşaretle"}'),
-
-    # === Kopyala (Copy) Alt Menüsü ===
     ('label:"Copy Agent ID"', 'label:"Ajan Kimliğini Kopyala"'),
     ('label:"Copy Branch"', 'label:"Dalı Kopyala"'),
     ('label:"Copy PR Link"', 'label:"PR Bağlantısını Kopyala"'),
@@ -275,121 +106,25 @@ REPS = [
     ('label:"Copy Link"', 'label:"Bağlantıyı Kopyala"'),
     ('label:"Copy Deep Link"', 'label:"Derin Bağlantıyı Kopyala"'),
     ('label:"Copy Request ID"', 'label:"İstek Kimliğini Kopyala"'),
-
-    # === Eklenti / Beceri ve Proje İlişkilendirme ===
-    ('project:"Add to Project"', 'project:"Projeye Ekle"'),
-    ('team:"Add to Team"', 'team:"Ekibe Ekle"'),
-    ('user:"Add for Myself"', 'user:"Kendim İçin Ekle"'),
     ('case"project":return"Add to Project"', 'case"project":return"Projeye Ekle"'),
     ('case"team":return"Add to Team"', 'case"team":return"Ekibe Ekle"'),
     ('case"user":return"Add for Myself"', 'case"user":return"Kendim İçin Ekle"'),
     ('kind==="reparent"?"Add to Project"', 'kind==="reparent"?"Projeye Ekle"'),
-
-    # === Eklenti Yönetimi (Bitti / Done Butonu) ===
-    ('children:l?`Done`:`Edit`', 'children:l?`Bitti`:`Düzenle`'),
-    ('children:l?"Done":"Edit"', 'children:l?"Bitti":"Düzenle"'),
     ('doneAction:"Done"', 'doneAction:"Bitti"'),
-    ('doneAction:`Done`', 'doneAction:`Bitti`'),
-    ('actionLabel:"Done"', 'actionLabel:"Bitti"'),
     ('newSecretAction:"New Secret",addAction:"Add",doneAction:"Done"', 'newSecretAction:"Yeni Gizli Dizi",addAction:"Ekle",doneAction:"Bitti"'),
-    ('newSecretAction:`New Secret`,addAction:`Add`,doneAction:`Done`', 'newSecretAction:`Yeni Gizli Dizi`,addAction:`Ekle`,doneAction:`Bitti`'),
-
-    # === Allowed Machines (Çalıştırma Konumu, Bulut, Makineler, Ortamlar) ===
-    ('N("glass.allowedMachines.cloud","Cloud")', 'N("glass.allowedMachines.cloud","Bulut")'),
-    ('N("glass.allowedMachines.oneMachine","1 Machine")', 'N("glass.allowedMachines.oneMachine","1 Makine")'),
-    ('N("glass.allowedMachines.machineCount","{0} Machines"', 'N("glass.allowedMachines.machineCount","{0} Makine"'),
-    ('N("glass.allowedMachines.runOnCloud","Run on Cloud")', 'N("glass.allowedMachines.runOnCloud","Bulutta Çalıştır")'),
-    ('N("glass.allowedMachines.runOnCloudAnd","Run on Cloud and {0}"', 'N("glass.allowedMachines.runOnCloudAnd","Bulutta ve {0} üzerinde çalıştır"'),
-    ('N("glass.allowedMachines.runOnCloudEnvironmentsAndMachines","Run on Cloud, {0}, and {1}"', 'N("glass.allowedMachines.runOnCloudEnvironmentsAndMachines","Bulutta, {0} ve {1} üzerinde çalıştır"'),
-    ('N("glass.allowedMachines.environmentsMenu","Environments")', 'N("glass.allowedMachines.environmentsMenu","Ortamlar")'),
-    ('N("glass.allowedMachines.machinesMenu","Machines")', 'N("glass.allowedMachines.machinesMenu","Makineler")'),
-    ('N("glass.allowedMachines.searchPlaceholder","Search machines and pools")', 'N("glass.allowedMachines.searchPlaceholder","Makinelerde ve havuzlarda ara...")'),
-    ('N("glass.allowedMachines.myMachinesSection","My Machines")', 'N("glass.allowedMachines.myMachinesSection","Makinelerim")'),
-    ('N("glass.allowedMachines.poolsSection","Pools")', 'N("glass.allowedMachines.poolsSection","Havuzlar")'),
-    ('N("glass.allowedMachines.reposSection","Repos")', 'N("glass.allowedMachines.reposSection","Depolar")'),
-    ('N("glass.allowedMachines.environmentsSection","Environments")', 'N("glass.allowedMachines.environmentsSection","Ortamlar")'),
-    ('N("glass.allowedMachines.addFolderOnMachine","Add folder on {0}"', 'N("glass.allowedMachines.addFolderOnMachine","{0} üzerinde klasör ekle"'),
-    ('N("glass.allowedMachines.searchEnvironmentsPlaceholder","Search environments")', 'N("glass.allowedMachines.searchEnvironmentsPlaceholder","Ortamlarda ara...")'),
-    ('N("glass.allowedMachines.runOnMenuLabel","Run on")', 'N("glass.allowedMachines.runOnMenuLabel","Şurada çalıştır")'),
-    ('N("glass.allowedMachines.oneRepo","1 Repo")', 'N("glass.allowedMachines.oneRepo","1 Depo")'),
-    ('N("glass.allowedMachines.repoCount","{0} Repos"', 'N("glass.allowedMachines.repoCount","{0} Depo"'),
-    ('N("glass.allowedMachines.oneEnvironment","1 Environment")', 'N("glass.allowedMachines.oneEnvironment","1 Ortam")'),
-    ('N("glass.allowedMachines.environmentCount","{0} Environments"', 'N("glass.allowedMachines.environmentCount","{0} Ortam"'),
-    ('N("glass.allowedMachines.noMatchingTargets","No matching machines or pools")', 'N("glass.allowedMachines.noMatchingTargets","Eşleşen makine veya havuz yok")'),
-    ('N("glass.allowedMachines.noMatchingEnvironments","No matching environments")', 'N("glass.allowedMachines.noMatchingEnvironments","Eşleşen ortam yok")'),
-    ('N("glass.allowedMachines.loadingEnvironments","Loading environments\\u2026")', 'N("glass.allowedMachines.loadingEnvironments","Ortamlar yükleniyor\\u2026")'),
-    ('N("glass.allowedMachines.noEnvironments","No environments")', 'N("glass.allowedMachines.noEnvironments","Ortam yok")'),
-    ('N("glass.allowedMachines.offline","Offline")', 'N("glass.allowedMachines.offline","Çevrimdışı")'),
-    ('N("glass.allowedMachines.unknownMachine","Unknown machine")', 'N("glass.allowedMachines.unknownMachine","Bilinmeyen makine")'),
-    ('N("glass.allowedMachines.addFolder.dialogTitle","Choose a Folder for This Project")', 'N("glass.allowedMachines.addFolder.dialogTitle","Bu Proje İçin Bir Klasör Seçin")'),
-    ('N("glass.allowedMachines.addFolder.folderNotLocal","Choose a folder on this computer.")', 'N("glass.allowedMachines.addFolder.folderNotLocal","Bu bilgisayarda bir klasör seçin.")'),
-
-    # === Project Tracker & Notes (Proje Takip Paneli, List/Board/Library/For Review/Done) ===
-    ('N("glass.project.document.view.rows","List")', 'N("glass.project.document.view.rows","Liste")'),
-    ('N("glass.project.document.view.board","Board")', 'N("glass.project.document.view.board","Pano")'),
-    ('N("glass.project.document.view.context","Library")', 'N("glass.project.document.view.context","Kitaplık")'),
-    ('N("glass.project.document.view.notes","Notes")', 'N("glass.project.document.view.notes","Notlar")'),
-    ('N("glass.project.document.status.forReview","For Review")', 'N("glass.project.document.status.forReview","İncelenecek")'),
-    ('N("glass.project.document.status.inProgress","In Progress")', 'N("glass.project.document.status.inProgress","Devam Ediyor")'),
-    ('N("glass.project.document.status.queued","Queued")', 'N("glass.project.document.status.queued","Kuyrukta")'),
-    ('N("glass.project.document.status.done","Done")', 'N("glass.project.document.status.done","Tamamlandı")'),
-    ('N("glass.project.document.status.canceled","Canceled")', 'N("glass.project.document.status.canceled","İptal Edildi")'),
-    ('N("glass.project.notes.filter","Filter")', 'N("glass.project.notes.filter","Filtrele")'),
-    ('N("glass.project.notes.findPlaceholder","Filter")', 'N("glass.project.notes.findPlaceholder","Filtrele")'),
-    ('N("glass.project.notes.filters","Filters")', 'N("glass.project.notes.filters","Filtreler")'),
-    ('N("glass.project.notes.filter.add","Add filter")', 'N("glass.project.notes.filter.add","Filtre ekle")'),
-    ('N("glass.project.notes.filter.clear","Clear Filters")', 'N("glass.project.notes.filter.clear","Filtreleri Temizle")'),
-    ('N("glass.project.filter.status","Status")', 'N("glass.project.filter.status","Durum")'),
-    ('N("glass.project.filter.owner","Owner")', 'N("glass.project.filter.owner","Sorumlu")'),
-    ('N("glass.project.filter.tags","Tags")', 'N("glass.project.filter.tags","Etiketler")'),
-    ('N("glass.project.filter.pr","PR")', 'N("glass.project.filter.pr","PR")'),
-    ('{id:"for-review",label:"For Review"', '{id:"for-review",label:"İncelenecek"'),
-    ('{id:"queued",label:"Queued"', '{id:"queued",label:"Kuyrukta"'),
-    ('{id:"canceled",label:"Canceled"', '{id:"canceled",label:"İptal Edildi"'),
-    # Ortam Yönetimi ve Eşitleme Durumları
     ('case"manage-environments":return{label:"Manage Environments"', 'case"manage-environments":return{label:"Ortamları Yönet"'),
     ('label:"Manage Environments"', 'label:"Ortamları Yönet"'),
-    ('case"sync-unavailable":return"Context sync is not running"', 'case"sync-unavailable":return"Bağlam eşitlemesi çalışmıyor"'),
-    ('case"draft-agent":return"Send a message to initialize agent context"', 'case"draft-agent":return"Ajan bağlamını başlatmak için bir ileti gönderin"'),
-    ('case"mount-failed":return`Couldn\'t sync ${e} context`', 'case"mount-failed":return`${e==="team"?"takım":e==="user"?"kullanıcı":"proje"} bağlamı eşitlenemedi`'),
-    ('case"probe-failed":return`Couldn\'t load ${e} context`', 'case"probe-failed":return`${e==="team"?"takım":e==="user"?"kullanıcı":"proje"} bağlamı yüklenemedi`'),
-    ('case"not-provisioned":return`${e.charAt(0).toUpperCase()}${e.slice(1)} context unavailable`', 'case"not-provisioned":return`${e==="team"?"Takım":e==="user"?"Kullanıcı":"Proje"} bağlamı kullanılamıyor`'),
-    # Uygulamalar Paneli Göster / Gizle (Hide / Show Apps)
     ('{show:"Show Apps",hide:"Hide Apps"}', '{show:"Uygulamaları Göster",hide:"Uygulamaları Gizle"}'),
-    ('placeholder:"Plan changes",description:"Bir uygulama planı üret"', 'placeholder:"Değişiklikleri planla",description:"Bir uygulama planı üret"'),
-    # Kitaplık (Library) Dosya Ağacı Başlığı
     ('heading:"All Files"', 'heading:"Tüm Dosyalar"'),
-    # Alt Ajan Paneli / Tepsisi (1 Ajan / Masaüstü / Küçült)
     ('{one:"Agent",other:"Agents"}', '{one:"Ajan",other:"Ajan"}'),
     ('{one:"Terminal",other:"Terminals"}', '{one:"Terminal",other:"Terminal"}'),
-    ('Eln(V,"Open"):Eln(q,"Done")', 'Eln(V,"Açık"):Eln(q,"Tamamlandı")'),
-    ('Eln(q,"Done")', 'Eln(q,"Tamamlandı")'),
     ('children:"Desktop"', 'children:"Masaüstü"'),
-    ('title:p===r?"Internal":void 0', 'title:p===r?"Dahili":void 0'),
-    ('{"aria-label":"Minimize",icon:"minus",onClick:e.run,shortcut:Yzs,tooltip:"Minimize"}', '{"aria-label":"Küçült",icon:"minus",onClick:e.run,shortcut:Yzs,tooltip:"Küçült"}'),
-    ('{"aria-label":"Minimize",icon:"minus"', '{"aria-label":"Küçült",icon:"minus"'),
-    # Görev Çıktı / Belge Rozetleri (Report -> Rapor)
-    ('function jYC(t){return{label:t.label||t.name,href:t.href}}', 'function jYC(t){const _l=t.label||t.name;return{label:_l?.toLowerCase()==="report"?"Rapor":_l?.toLowerCase()==="plan"?"Plan":_l,href:t.href}}'),
-    ('t.documents.map(o=>o.label||o.name)', 't.documents.map(o=>(o.label||o.name)?.toLowerCase()==="report"?"Rapor":(o.label||o.name))'),
-    # Tarih ve Göreceli Zaman Biçimlendirmeleri (Today at / Yesterday at / X ago)
-    ('return n===0?`Today at ${e}`:n===1?`Yesterday at ${e}`:n>=2&&n<=6?`${new Date(t).toLocaleDateString(void 0,{weekday:"long"})} at ${e}`:`${new Date(t).toLocaleDateString(void 0,{month:"short",day:"numeric",year:"numeric"})} at ${e}`',
-     'return n===0?`Bugün ${e}`:n===1?`Dün ${e}`:n>=2&&n<=6?`${new Date(t).toLocaleDateString("tr-TR",{weekday:"long"})} ${e}`:`${new Date(t).toLocaleDateString("tr-TR",{month:"short",day:"numeric",year:"numeric"})} ${e}`'),
-    ('return n<XNs?"just now":n<QNs?`${Math.floor(n/XNs)}m ago`:n<SFn?`${Math.floor(n/QNs)}h ago`:n<utc?`${Math.floor(n/SFn)}d ago`:n<dtc?`${Math.floor(n/utc)}w ago`:n<htc?`${Math.floor(n/dtc)}mo ago`:`${Math.floor(n/htc)}y ago`',
-     'return n<XNs?"az önce":n<QNs?`${Math.floor(n/XNs)} dk önce`:n<SFn?`${Math.floor(n/QNs)} sa önce`:n<utc?`${Math.floor(n/SFn)} gün önce`:n<dtc?`${Math.floor(n/utc)} hf önce`:n<htc?`${Math.floor(n/dtc)} ay önce`:`${Math.floor(n/htc)} yıl önce`'),
-    ('function Xxn(t,e){return e?`${t} ago`:t}', 'function Xxn(t,e){return e?`${t} önce`:t}'),
-    ('h=s?`${s} ago`:"never marked closed"', 'h=s?`${s} önce`:"hiç kapatılmadı"'),
-    ('`${oHb(e-t)} ago`', '`${oHb(e-t)} önce`'),
-
-    # === Ekran Görüntüleri ve Arayüz Boşlukları Düzeltmeleri ===
-    ('="Status chimes"', '="Durum sesleri"'),
-    ('="Play subtle tones when a task is sent, a result arrives after silence, the agent needs a decision, or an error occurs."', '="Bir görev gönderildiğinde, sessizlikten sonra bir sonuç geldiğinde, ajanın bir karara ihtiyacı olduğunda veya bir hata oluştuğunda hafif ses tonları çal."'),
+    ('return n===0?`Today at ${e}`:n===1?`Yesterday at ${e}`:n>=2&&n<=6?`${new Date(t).toLocaleDateString(void 0,{weekday:"long"})} at ${e}`:`${new Date(t).toLocaleDateString(void 0,{month:"short",day:"numeric",year:"numeric"})} at ${e}`', 'return n===0?`Bugün ${e}`:n===1?`Dün ${e}`:n>=2&&n<=6?`${new Date(t).toLocaleDateString("tr-TR",{weekday:"long"})} ${e}`:`${new Date(t).toLocaleDateString("tr-TR",{month:"short",day:"numeric",year:"numeric"})} ${e}`'),
     ('children:"Resume"', 'children:"Devam Et"'),
     ('label:"Resume"', 'label:"Devam Et"'),
     ('?"Resume":"Try again"', '?"Devam Et":"Yeniden dene"'),
     ('?"Stop":"Pause"', '?"Durdur":"Duraklat"'),
     ('case"background-agent":return"Cloud"', 'case"background-agent":return"Bulut"'),
-    ('locationName:c.runtime==="cloud"?"Cloud":toe()', 'locationName:c.runtime==="cloud"?"Bulut":toe()'),
-    ('C_(e)?"Cloud":', 'C_(e)?"Bulut":'),
     ('="Cloud agents work from a clone of your repo in a secure sandbox."', '="Bulut ajanları, güvenli bir korumalı alanda deponuzun bir kopyasıyla çalışır."'),
     ('"Cloud agents work from a clone of your repository in a secure sandbox. Connect GitHub to get started."', '"Bulut ajanları, güvenli bir korumalı alanda deponuzun bir kopyasıyla çalışır. Başlamak için GitHub\'ı bağlayın."'),
     ('"Cloud agents work in secure, isolated VMs with a clone of your repo. Connect to get started."', '"Bulut ajanları, deponuzun bir kopyasıyla güvenli, yalıtılmış sanal makinelerde çalışır. Başlamak için bağlanın."'),
@@ -397,102 +132,29 @@ REPS = [
     ('" in a secure, isolated sandbox. Connect to get started."', '" kopyasıyla çalışır. Başlamak için bağlanın."'),
     ('"No remote machines yet."', '"Henüz uzak makine yok."'),
     ('"Loading remote machines\\u2026"', '"Uzak makineler yükleniyor\\u2026"'),
-    ('at_="Couldn\'t load Remote Machines. Close and reopen to retry."', 'at_="Uzak makineler yüklenemedi. Yeniden denemek için kapatıp açın."'),
-    ('{value:"repository",label:"Repository",icon:"folder-library"}', '{value:"repository",label:"Depo",icon:"folder-library"}'),
-    ('{value:"workspace",label:"Workspace",icon:"folder"}', '{value:"workspace",label:"Çalışma Alanı",icon:"folder"}'),
-    ('{value:"time",label:"Updated",icon:"clock"}', '{value:"time",label:"Güncellenme",icon:"clock"}'),
-    ('{value:"status",label:"Status",icon:"circle-dashed"}', '{value:"status",label:"Durum",icon:"circle-dashed"}'),
-    ('{value:"environment",label:"Environment",icon:"server"}', '{value:"environment",label:"Ortam",icon:"server"}'),
-    ('{value:"source",label:"Source",icon:"arrow-bracket-to-right"}', '{value:"source",label:"Kaynak",icon:"arrow-bracket-to-right"}'),
-    ('{value:"updated",label:"Updated",icon:"clock"}', '{value:"updated",label:"Güncellenme",icon:"clock"}'),
-    ('{value:"manual",label:"Manual",icon:"chevrons-up-down"}', '{value:"manual",label:"Manuel",icon:"chevrons-up-down"}'),
-    ('{value:"needs_attention",label:"Needs Attention",icon:"exclamation-circle"}', '{value:"needs_attention",label:"İlgi Gerektiriyor",icon:"exclamation-circle"}'),
-    ('{value:"error",label:"Error",icon:"x-circle"}', '{value:"error",label:"Hata",icon:"x-circle"}'),
-    ('{value:"unread_only",label:"Unread",icon:"bell"}', '{value:"unread_only",label:"Okunmamış",icon:"bell"}'),
-    ('{value:"running",label:"Working",icon:"loading"}', '{value:"running",label:"Çalışıyor",icon:"loading"}'),
-    ('{value:"draft",label:"Draft",icon:"circle-dashed"}', '{value:"draft",label:"Taslak",icon:"circle-dashed"}'),
-    ('{value:"done",label:"Done",icon:"check-circle"}', '{value:"done",label:"Tamamlandı",icon:"check-circle"}'),
-    ('{value:"git:draft",label:"PR Draft",icon:"git-pull-request-draft"}', '{value:"git:draft",label:"PR Taslağı",icon:"git-pull-request-draft"}'),
-    ('{value:"git:open",label:"PR Open",icon:"git-pull-request"}', '{value:"git:open",label:"Açık PR",icon:"git-pull-request"}'),
-    ('{value:"git:merged",label:"PR Merged",icon:"git-merge"}', '{value:"git:merged",label:"Birleştirilmiş PR",icon:"git-merge"}'),
-    ('{value:"git:closed",label:"PR Closed",icon:"git-pull-request-closed"}', '{value:"git:closed",label:"Kapatılmış PR",icon:"git-pull-request-closed"}'),
-    ('{value:"git:none",label:"No PR",icon:"slash-circle"}', '{value:"git:none",label:"PR Yok",icon:"slash-circle"}'),
     ('title:"Filters"', 'title:"Filtreler"'),
     ('label:"Grouping"', 'label:"Gruplama"'),
-    ('{value:"cloud",label:"Cloud",icon:"cloud"}', '{value:"cloud",label:"Bulut",icon:"cloud"}'),
-    ('{value:"local",label:"Local",icon:"laptop"}', '{value:"local",label:"Yerel",icon:"laptop"}'),
-
-    # === Özelleştir (Customize) Modülleri ve Boş Durum Şablonları ===
     ('title:"Extend Cursor with Plugins"', 'title:"Cursor\'ı Eklentilerle Genişletin"'),
     ('description:"Plugins bundle rules, skills, subagents, commands, MCP servers, and hooks into one installable package."', 'description:"Eklentiler; kuralları, becerileri, alt ajanları, komutları, MCP sunucularını ve kancaları tek bir kurulabilir pakette birleştirir."'),
-    ('title:"Connect External Tools with MCP"', 'title:"Harici Araçları MCP ile Bağlayın"'),
     ('description:"Model Context Protocol servers connect Cursor to external tools and data sources like Linear, Figma, and Notion."', 'description:"Model Context Protocol sunucuları Cursor\'ı Linear, Figma ve Notion gibi harici araçlara ve veri kaynaklarına bağlar."'),
-    ('title:"Teach Cursor New Skills"', 'title:"Cursor\'a Yeni Beceriler Öğretin"'),
     ('description:"Skills package domain-specific knowledge and workflows that Agent applies automatically when relevant."', 'description:"Beceriler, Ajanın ilgili durumlarda otomatik olarak uyguladığı alana özgü bilgileri ve iş akışlarını paketler."'),
-    ('title:"Delegate Work to Subagents"', 'title:"İşleri Alt Ajanlara Devredin"'),
     ('description:"Subagents are specialized assistants that run in their own context window so Agent can parallelize and stay focused."', 'description:"Alt ajanlar, Ajanın paralel çalışabilmesi ve odaklanabilmesi için kendi bağlam pencerelerinde çalışan özel yardımcılardır."'),
-    ('title:"Guide Agent with Rules"', 'title:"Ajanı Kurallarla Yönlendirin"'),
     ('description:"Rules give Agent persistent, system-level instructions for your coding standards and workflows."', 'description:"Kurallar, kodlama standartlarınız ve iş akışlarınız için Ajana kalıcı, sistem düzeyinde talimatlar verir."'),
-    ('title:"Create Reusable Commands"', 'title:"Yeniden Kullanılabilir Komutlar Oluşturun"'),
     ('description:"Commands are reusable prompts you invoke with /name to standardize common workflows across your team."', 'description:"Komutlar, ekibiniz genelinde yaygın iş akışlarını standartlaştırmak için /ad ile çağırdığınız yeniden kullanılabilir istemlerdir."'),
-    ('title:"Automate with Hooks"', 'title:"Kancalarla Otomatikleştirin"'),
     ('description:"Hooks run custom scripts at lifecycle events to observe, control, and extend the agent loop."', 'description:"Kancalar, ajan döngüsünü gözlemlemek, denetlemek ve genişletmek için yaşam döngüsü olaylarında özel betikler çalıştırır."'),
-    ('SPm="Add a workspace to Cursor to see popular skills, MCPs, subagents, and commands here."', 'SPm="Burada popüler becerileri, MCP\'leri, alt ajanları ve komutları görmek için Cursor\'a bir çalışma alanı ekleyin."'),
-    ('case"project":return bZt(n,"This Workspace")', 'case"project":return bZt(n,"Bu Çalışma Alanı")'),
-    ('children:"Import from Disk"', 'children:"Diskten İçe Aktar"'),
-    ('children:"Documentation"', 'children:"Belgeler"'),
-    ('children:"No matches"', 'children:"Eşleşme yok"'),
-    ('children:"Go to Plugin"', 'children:"Eklentiye Git"'),
-    ('children:"Publish Skill"', 'children:"Beceriyi Yayınla"'),
-    ('children:"Sync changes"', 'children:"Değişiklikleri eşitle"'),
     ('children:"Copy link"', 'children:"Bağlantıyı kopyala"'),
-    ('children:"Unpublish Skill"', 'children:"Beceriyi Yayından Kaldır"'),
-    ('ft=x?["Local"]:[]', 'ft=x?["Yerel"]:[]'),
-    ('kt=n.kind==="primitive"&&n.primitive.publishedByCurrentUser===!0?["Published"]:[]', 'kt=n.kind==="primitive"&&n.primitive.publishedByCurrentUser===!0?["Yayınlandı"]:[]'),
-    ('children:"Required"', 'children:"Zorunlu"'),
-    ('title:"Needs Attention",servers:', 'title:"İlgi Gerektiriyor",servers:'),
-    ('title:"Connected",servers:', 'title:"Bağlandı",servers:'),
-    ('Qxv="New subagent"', 'Qxv="Yeni alt ajan"'),
-    ('Jxv="Resuming subagent"', 'Jxv="Alt ajan sürdürülüyor"'),
-    ('No plugins match your search.', 'Aramanızla eşleşen eklenti yok.'),
-    ('All plugins have been added.', 'Tüm eklentiler eklendi.'),
-    ('je=j?"Edit":G&&y!==void 0?"Manage in Dashboard":"Open"', 'je=j?"Düzenle":G&&y!==void 0?"Panoda Yönet":"Aç"'),
-    ('V0m={[l_l]:"Project Rules",[c_l]:"Team Rules",[u_l]:"Cursor Skills",[d_l]:"User Skills",[h_l]:"Workspace Skills",[f_l]:"Plugin Skills",[nps]:"Other",[p_l]:"Cursor MCPs",[m_l]:"User MCPs",[g_l]:"Team MCPs",[v_l]:"Plugin MCPs",[__l]:"Other MCPs"}', 'V0m={[l_l]:"Proje Kuralları",[c_l]:"Ekip Kuralları",[u_l]:"Cursor Becerileri",[d_l]:"Kullanıcı Becerileri",[h_l]:"Çalışma Alanı Becerileri",[f_l]:"Eklenti Becerileri",[nps]:"Diğer",[p_l]:"Cursor MCP\'leri",[m_l]:"Kullanıcı MCP\'leri",[g_l]:"Ekip MCP\'leri",[v_l]:"Eklenti MCP\'leri",[__l]:"Diğer MCP\'ler"}'),
-    ('ips="No server-level description was provided for this MCP server."', 'ips="Bu MCP sunucusu için sunucu düzeyinde bir açıklama sağlanmadı."'),
     ('"Team MCPs"', '"Ekip MCP\'leri"'),
-    ('He.action==="create_command"?"Create Command":"Manage Commands"', 'He.action==="create_command"?"Komut Oluştur":"Komutları Yönet"'),
-    # Git & Değişiklik Çubuğu Eylemleri
-    ('case"DIFF_TAB_COMMIT_AND_PUSH":return{label:"Commit & Push"', 'case"DIFF_TAB_COMMIT_AND_PUSH":return{label:"Commit ve Gönder"'),
-    ('case"DIFF_TAB_CREATE_PR":return{label:"Create PR"', 'case"DIFF_TAB_CREATE_PR":return{label:"PR Oluştur"'),
-    ('case"MULTITASK_SPLIT_PRS":return{label:"Create PRs"', 'case"MULTITASK_SPLIT_PRS":return{label:"PR\'ları Oluştur"'),
-    ('case"DIFF_TAB_PUSH":return{label:"Push"', 'case"DIFF_TAB_PUSH":return{label:"Pushla"'),
-    ('case"DIFF_TAB_FIX_MERGE_CONFLICTS":return{label:"Fix Merge Conflicts"', 'case"DIFF_TAB_FIX_MERGE_CONFLICTS":return{label:"Birleştirme Çakışmalarını Düzelt"'),
-    ('case"CHECKOUT_BRANCH":return{label:"Checkout Branch"', 'case"CHECKOUT_BRANCH":return{label:"Dala Geç"'),
-    ('case"DIFF_TAB_UPDATE_BRANCH":return{label:"Update Branch"', 'case"DIFF_TAB_UPDATE_BRANCH":return{label:"Dalı Güncelle"'),
     ('commitAndPush:{label:"Commit & Push",loadingLabel:"Committing..."}', 'commitAndPush:{label:"Commit ve Gönder",loadingLabel:"Commit ve Gönderiliyor..."}'),
     ('createPrWithChanges:{label:"Commit & Create PR",loadingLabel:"Creating PR..."}', 'createPrWithChanges:{label:"Commit ve PR Oluştur",loadingLabel:"PR Oluşturuluyor..."}'),
     ('push:{label:"Push",loadingLabel:"Pushing..."}', 'push:{label:"Pushla",loadingLabel:"Pushlanıyor..."}'),
     ('createPr:{label:"Create PR",loadingLabel:"Creating PR..."}', 'createPr:{label:"PR Oluştur",loadingLabel:"PR Oluşturuluyor..."}'),
-    ('s=r===void 0?"Summarize your changes...":r', 's=r===void 0?"Değişikliklerinizi özetleyin...":r'),
-    ('title:"Commit & Push",icon:"plus-minus"', 'title:"Commit ve Gönder",icon:"plus-minus"'),
     ('===void 0?"Commit & Push":', '===void 0?"Commit ve Gönder":'),
-    ('children:"Resume"', 'children:"Sürdür"'),
-    # Ajan Yönlendirme ve Hedef Kontrolleri
-    ('{action:"resume",icon:"play-circle",label:"Resume goal"}:{action:"pause",icon:"pause-circle",label:"Pause goal"}', '{action:"resume",icon:"play-circle",label:"Hedefi sürdür"}:{action:"pause",icon:"pause-circle",label:"Hedefi duraklat"}'),
-    ('t.canSteer?"Sends now, interrupting the agent":"Şimdi gönder"', 't.canSteer?"Ajanı keserek hemen gönderir":"Şimdi gönder"'),
     ('oppositeLabel:t.canSteer?e?"Interrupt":"Steer":void 0', 'oppositeLabel:t.canSteer?e?"Durdur":"Yönlendir":void 0'),
     ('oppositeDescription:t.canSteer?e?"Stop Agent and send message":"Send without interrupting the agent":void 0', 'oppositeDescription:t.canSteer?e?"Ajanı durdur ve mesaj gönder":"Ajanı kesmeden gönder":void 0'),
-    # Bulut ve Uzak Makine
-    ('oav="Cloud agents work in secure, isolated VMs with a clone of your repo. Connect your project and git provider to get started."', 'oav="Bulut ajanları, deponuzun bir klonuyla güvenli, yalıtılmış sanal makinelerde çalışır. Başlamak için projenizi ve git sağlayıcınızı bağlayın."'),
     ('No remote machines yet.', 'Henüz uzak makine yok.'),
-    # 3.29.9 Yeni Arayüz Metinleri (Güvenlik, Gizlilik, Projeler, Otomasyonlar, Menüler)
-    ('Automatically scan and remediate repositories for security vulnerabilities.', 'Güvenlik açıkları için depoları otomatik olarak tarayın ve düzeltin.'),
-    ('Learn more about your privacy options', 'Gizlilik seçenekleriniz hakkında daha fazla bilgi edinin'),
     ('Only you can access', 'Yalnızca siz erişebilirsiniz'),
     ('Thank you!', 'Teşekkürler!'),
     ('The server returned no proposal for the default branch.', 'Sunucu, varsayılan dal için hiçbir öneri döndürmedi.'),
-    ('Vulnerability Remediation', 'Güvenlik Açığı Düzeltme'),
-    ("You've hit your usage limits", 'Kullanım limitlerinize ulaştınız'),
     ('Add session error logging', 'Oturum hata günlüğü kaydı ekle'),
     ('Adding a local agent to a cloud project needs a worker on this computer', 'Bir bulut projesine yerel ajan eklemek, bu bilgisayarda bir çalışan gerektirir'),
     ('Admin request denied', 'Yönetici isteği reddedildi'),
@@ -503,27 +165,18 @@ REPS = [
     ("Can open this app while it's private", 'Bu uygulamayı gizliyken açabilir'),
     ('Cancel the request?', 'İstek iptal edilsin mi?'),
     ('Continue in your browser', 'Tarayıcınızda devam edin'),
-    ("Editors can change this app's code, including code that uses your secrets and API keys, and publish it to this app's address. Only add people you trust with those keys.", "Düzenleyiciler, gizli dizilerinizi ve API anahtarlarınızı kullanan kodlar da dahil olmak üzere bu uygulamanın kodunu değiştirebilir ve bu uygulamanın adresine yayınlayabilir. Yalnızca bu anahtarları emanet edeceğiniz kişileri ekleyin."),
+    ("Editors can change this app's code, including code that uses your secrets and API keys, and publish it to this app's address. Only add people you trust with those keys.", 'Düzenleyiciler, gizli dizilerinizi ve API anahtarlarınızı kullanan kodlar da dahil olmak üzere bu uygulamanın kodunu değiştirebilir ve bu uygulamanın adresine yayınlayabilir. Yalnızca bu anahtarları emanet edeceğiniz kişileri ekleyin.'),
     ('Forget the Slack app?', 'Slack uygulaması unutulsun mu?'),
-    ('New AI teammates inside Cursor', 'Cursor içinde yeni yapay zeka takım arkadaşları'),
-    ('New changes since last published', 'Son yayından bu yana yeni değişiklikler'),
     ('No automations yet', 'Henüz otomasyon yok'),
     ('Only project members', 'Yalnızca proje üyeleri'),
     ('Private to you', 'Size özel'),
-    ('Publishing Terms', 'Yayınlama Koşulları'),
     ('Remove profile photo', 'Profil fotoğrafını kaldır'),
     ('Remove the connection?', 'Bağlantı kaldırılsın mı?'),
     ('Reopen in Browser', 'Tarayıcıda Yeniden Aç'),
     ('Request timed out', 'İstek zaman aşımına uğradı'),
     ('Roll out to beta users', 'Beta kullanıcılarına kademeli dağıt'),
-    ('Scale of the whole Cursor window, the same as Zoom In and Zoom Out', 'Tüm Cursor penceresinin ölçeği (Yakınlaştır ve Uzaklaştır ile aynı)'),
-    ('See every task, agent, and PR organized in one place.', "Her görevi, ajanı ve PR'ı tek bir yerde düzenli olarak görün."),
     ('Send your request in Slack', "İsteğinizi Slack'te gönderin"),
-    ('Share context, memory, and tasks with your teammates.', 'Takım arkadaşlarınızla bağlamı, belleği ve görevleri paylaşın.'),
-    ('Talk to one agent manager instead of many chats', 'Birçok sohbet yerine tek bir ajan yöneticisiyle konuşun'),
-    ('Teach them how you work so they get smarter over time.', 'Nasıl çalıştığınızı öğretin, böylece zamanla daha akıllı hale gelsinler.'),
     ("The agent can't take a message right now. Try again in a moment.", 'Ajan şu anda mesaj alamıyor. Bir süre sonra tekrar deneyin.'),
-    ('Turn On Auto-Publish', 'Otomatik Yayınlamayı Aç'),
     ('Update required', 'Güncelleme gerekli'),
     ('Waiting on admin approval', 'Yönetici onayı bekleniyor'),
     ('&&Zoom In', '&&Yakınlaştır'),
@@ -536,11 +189,9 @@ REPS = [
     ('Open &&Folder', 'Klasör &&Aç'),
     ('Open &&IDE', "&&IDE'yi Aç"),
     ('Add Editor', 'Düzenleyici Ekle'),
-    # Üst Menü (Dosya, Düzenle, Görünüm, Yardım) Eylemleri ve Menubar
     ('title:"&&Command Palette"', 'title:"&&Komut Paleti"'),
     ('title:"&&Keyboard Shortcuts"', 'title:"&&Klavye Kısayolları"'),
     ('title:"View &&License"', 'title:"Lisansı &&Görüntüle"'),
-    ('title:"&&About Cursor"', 'title:"&&Cursor Hakkında"'),
     ('title:"&&Changes"', 'title:"&&Değişiklikler"'),
     ('title:"&&Browser"', 'title:"&&Tarayıcı"'),
     ('title:"&&Files"', 'title:"&&Dosyalar"'),
@@ -562,33 +213,12 @@ REPS = [
     ('Open the chat and try again.', 'Sohbeti açın ve tekrar deneyin.'),
     ("The chat didn't load. Open it and try again.", 'Sohbet yüklenmedi. Sohbeti açın ve tekrar deneyin.'),
     ('Developer: Show Projects Hero on Next New Project', 'Geliştirici: Sonraki Yeni Projede Projeler Tanıtımını Göster'),
-    ('Bringing in {0}…', '{0} getiriliyor…'),
-
-    # Cursor 3.30.8 Yeni UI ve Menü metinleri
-    ('children:[`Showing `,', 'children:[`Gösterilen: `,'),
-    ('let v=`Showing ${d}-${f} of ${r}${u}`', 'let v=`Gösterilen: ${d}-${f} / ${r}${u}`'),
-    ('n.kind===`ready`?`Showing ${T.length}`:`Access`', 'n.kind===`ready`?`Gösterilen: ${T.length}`:`Erişim`'),
-    ('children:`Resume`', 'children:`Devam Et`'),
-    ('label:`Resume`', 'label:`Devam Et`'),
-    ('label:`Commit & Push`', 'label:`Commit ve Push Et`'),
-    ('title:`Commit & Push`', 'title:`Commit ve Push Et`'),
-    ('label:`Push`', 'label:`Pushla`'),
-    ('title:`Push`', 'title:`Pushla`'),
-    ('label:`Create PR`', 'label:`PR Oluştur`'),
-    ('title:`Create PR`', 'title:`PR Oluştur`'),
-    ('`No remote machines match \\u201C${r}\\u201D.`', '`\\u201C${r}\\u201D ile eşleşen uzak makine yok.`'),
-    ('"Couldn\'t load self-hosted pools. Close and reopen this menu to retry."', '"Kendi barındırılan havuzlar yüklenemedi. Yeniden denemek için bu menüyü kapatıp tekrar açın."'),
-    ('Copy as Image', 'Görsel Olarak Kopyala'),
-    ('Save as Image', 'Görsel Olarak Kaydet'),
     ('Create Manually', 'El İle Oluştur'),
     ('Create new agent', 'Yeni ajan oluştur'),
-    ('Clear all filters', 'Tüm filtreleri temizle'),
     ('Filter by', 'Filtreleme ölçütü'),
     ('Sort by', 'Sıralama ölçütü'),
-    ('Last updated', 'Son güncelleme'),
     ('Members can edit', 'Üyeler düzenleyebilir'),
     ('More Models', 'Daha Fazla Model'),
-    ('More tools', 'Daha fazla araç'),
     ('No Chats Yet', 'Henüz Sohbet Yok'),
     ('Reading chats', 'Sohbetler okunuyor'),
     ('Reply to selection', 'Seçime yanıt ver'),
@@ -600,147 +230,70 @@ REPS = [
     ('Plays when a task is sent.', 'Bir görev gönderildiğinde çalar.'),
     ('Plays when an error occurs.', 'Bir hata oluştuğunda çalar.'),
     ('Plays when the agent needs a decision.', 'Ajan bir karara ihtiyaç duyduğunda çalar.'),
-    ('Sort and filter agents', 'Ajanları sırala ve filtrele'),
     ('Open Origin Settings', 'Origin Ayarlarını Aç'),
-    ('Help us improve the model', 'Modeli geliştirmemize yardımcı olun'),
     ('Multi-repo selections run in Cloud only.', 'Çoklu depo seçimleri yalnızca Bulutta çalışır.'),
     ('Could not read chats.', 'Sohbetler okunamadı.'),
     ('Ask or comment about this', 'Bunun hakkında sorun veya yorum yapın'),
     ('Which chats should be included', 'Hangi sohbetler dahil edilmeli'),
     ('Connect to Airlock', "Airlock'a Bağlan"),
     ('Stop waiting for the Airlock connection', 'Airlock bağlantısını beklemeyi durdur'),
-    ('No agent working', 'Çalışan ajan yok'),
     ('No linked agent', 'Bağlı ajan yok'),
     ('Open Agents Window and Create Project', 'Ajanlar Penceresini Aç ve Proje Oluştur'),
-    ('Restart to Update When Idle', 'Boştayken Güncellemek için Yeniden Başlat'),
-    ('Switching teams...', 'Ekipler değiştiriliyor...'),
     ('Status Chimes', 'Durum Sesleri'),
-
-    # Kullanıcı Ekran Görüntüsü Düzeltmeleri (13.11.2026)
-    ('oYs="Voice chat",P6c="Talk with your agents out loud. Turn this off to hide voice chat everywhere you use Cursor."', 'oYs="Sesli sohbet",P6c="Ajanlarınızla sesli konuşun. Cursor\'ı kullandığınız her yerde sesli sohbeti gizlemek için bunu kapatın."'),
     ('label:"Task Sent"', 'label:"Görev Gönderildi"'),
     ('label:"Result Arrives"', 'label:"Sonuç Geldiğinde"'),
     ('label:"Needs Decision"', 'label:"Karar Gerektiğinde"'),
-    ('content:`Keybinding: ${u}`', 'content:`Klavye Kısayolu: ${u}`'),
     ('title:t??"Start voice chat"', 'title:t??"Sesli sohbeti başlat"'),
     ('title:e??"Start voice chat"', 'title:e??"Sesli sohbeti başlat"'),
     ('"Start voice chat"', '"Sesli sohbeti başlat"'),
-    ('`Start voice chat`', '`Sesli sohbeti başlat`'),
-    ('children:["Showing ",', 'children:["Gösterilen: ",'),
-    ('role:"columnheader",children:"Title"', 'role:"columnheader",children:"Başlık"'),
-    ('Fix in Cursor', "Cursor'da Düzelt"),
     ('Fix in Web', "Web'de Düzelt"),
     ('id:"invite-to-project",label:"Invite"', 'id:"invite-to-project",label:"Davet Et"'),
     ('variant:"primary",children:"Invite"', 'variant:"primary",children:"Davet Et"'),
     ('variant:"text",children:"Invite"', 'variant:"text",children:"Davet Et"'),
     ('children:"Invite teammates to this project"', 'children:"Takım arkadaşlarını bu projeye davet et"'),
-    ('pe?"Name or email":"Invite teammates"', 'pe?"Ad veya e-posta":"Takım arkadaşlarını davet et"'),
     ('ownerLabel,size:"sm",children:"Owner"', 'ownerLabel,size:"sm",children:"Sahip"'),
-    ('children:Zg(mMl,{children:"Owner"})', 'children:Zg(mMl,{children:"Sahip"})'),
     ('`${t.name} (you)`', '`${t.name} (siz)`'),
-    ('{id:"kanban",label:"Board",iconName:"board-kanban"}', '{id:"kanban",label:"Pano",iconName:"board-kanban"}'),
-    ('{id:"list",label:"List",iconName:"list-bullets"}', '{id:"list",label:"Liste",iconName:"list-bullets"}'),
-    ('FJi={label:"Library",icon:"book"}', 'FJi={label:"Kitaplık",icon:"book"}'),
-    ('transparent)]",children:"Plan"', 'transparent)]",children:"Planla"'),
-
-    # Discard ve Side Chat Kuralları (13.11.2026)
-    ('discard:{kind:"discard",label:"Discard",icon:"x"}', 'discard:{kind:"discard",label:"Vazgeç",icon:"x"}'),
-    ('"leave-project":{kind:"leave-project",label:"Leave Project",icon:"arrow-square-from-left"}', '"leave-project":{kind:"leave-project",label:"Projeden Ayrıl",icon:"arrow-square-from-left"}'),
-    ('primaryButton:{id:Jq0,label:"Discard"}', 'primaryButton:{id:Jq0,label:"Vazgeç"}'),
-    ('id:"side-chat",label:"Side Chat",icon:"chat-bubble"', 'id:"side-chat",label:"Yan Sohbet",icon:"chat-bubble"'),
-    ('id:"sideChat",label:"Side Chat",icon:"chat-bubble"', 'id:"sideChat",label:"Yan Sohbet",icon:"chat-bubble"'),
     ('defaultLabel:"Side Chat"', 'defaultLabel:"Yan Sohbet"'),
-    ('Bnh="Side Chat"', 'Bnh="Yan Sohbet"'),
-    ('G1c="Side Chat"', 'G1c="Yan Sohbet"'),
-    ('w9e="New Side Chat"', 'w9e="Yeni Yan Sohbet"'),
-    ('case $t.SideChat:return"Side Chat"', 'case $t.SideChat:return"Yan Sohbet"'),
-    ('title:Mt(11631,"Side Chat")', 'title:Mt(11631,"Yan Sohbet")'),
-    ('title:Mt(11632,"Side Chat")', 'title:Mt(11632,"Yan Sohbet")'),
-    ('title:Ve(11631,"Side Chat")', 'title:Ve(11631,"Yan Sohbet")'),
-    ('title:Ve(11632,"Side Chat")', 'title:Ve(11632,"Yan Sohbet")'),
-
-    # Cursor 3.30.14 Yeni UI ve Dağıtım Metinleri
-    ('Build Live, Shareable Apps with Cursor', 'Cursor ile Canlı, Paylaşılabilir Uygulamalar Oluşturun'),
-    ('Build a Live, Shareable App', 'Canlı, Paylaşılabilir Bir Uygulama Oluşturun'),
-    ('Deploy a live, shareable app', 'Canlı, paylaşılabilir bir uygulama dağıtın'),
-    ('Deploy the app', 'Uygulamayı dağıt'),
-    ('Deploy with Cursor', 'Cursor ile Dağıt'),
-    ('Deploy your work', 'Çalışmanızı dağıtın'),
     ('Authenticate these MCPs so this automation can use them.', "Bu otomasyonun kullanabilmesi için bu MCP'lerin kimliğini doğrulayın."),
-    ('Automations and deployed agents', 'Otomasyonlar ve dağıtılan ajanlar'),
     ('Open setup guide', 'Kurulum kılavuzunu aç'),
-    ('Service account automations must be visible to your team', 'Hizmet hesabı otomasyonları ekibinize görünür olmalıdır'),
-    ('Update Automation Access?', 'Otomasyon Erişimini Güncelle?'),
-    ('Cursor is now Grok Build', 'Cursor artık Grok Build'),
-    ('Get additional Grok Bot usage.', 'Ek Grok Bot kullanımı edinin.'),
-    ('Improve Grok Bot and more', "Grok Bot'u ve daha fazlasını geliştirin"),
     ('Run local and cloud agents simultaneously', 'Yerel ve bulut ajanlarını aynı anda çalıştırın'),
     ('Search your repositories or paste a clone URL', "Depolarınızda arayın veya bir klonlama URL'si yapıştırın"),
-
-    # Görsel Geri Bildirim Düzeltmeleri (14.11.2026)
     ('Coordinator effort', 'Composer Düşünme Düzeyi'),
     ("A new Project's coordinator starts at this effort. You can change it in the chat's model picker.", "Yeni bir projenin Composer'ı bu düşünme düzeyinde başlar. Sohbet içindeki model seçiciden değiştirebilirsiniz."),
     ('Cursor Marketplace', 'Cursor Pazarı'),
-    ('`Cursor Marketplace`', '`Cursor Pazarı`'),
     ('"Cursor Marketplace"', '"Cursor Pazarı"'),
-    ('nd=[{value:`low`,label:`Low`},{value:`medium`,label:`Medium`},{value:`high`,label:`High`}]', 'nd=[{value:`low`,label:`Düşük`},{value:`medium`,label:`Orta`},{value:`high`,label:`Yüksek`}]'),
-    ('nd=[{value:"low",label:"Low"},{value:"medium",label:"Medium"},{value:"high",label:"High"}]', 'nd=[{value:"low",label:"Düşük"},{value:"medium",label:"Orta"},{value:"high",label:"Yüksek"}]'),
     ('="Voice chat"', '="Sesli sohbet"'),
-    ('="Talk with your agents out loud. Turn this off to hide voice chat everywhere you use Cursor."', '="Ajanlarınızla sesli konuşun. Cursor\'ı kullandığınız her yerde sesli sohbeti gizlemek için bunu kapatın."'),
-    ('children:["Voice chat",', 'children:["Sesli sohbet",'),
-    ('children:["Voice chat with ",', 'children:["Sesli sohbet: ",'),
     ('"aria-label":"Add a link"', '"aria-label":"Bağlantı ekle"'),
     ('"aria-label":"Add link"', '"aria-label":"Bağlantı ekle"'),
     ('title:"D&&ownload Update"', 'title:"Güncellemeyi &&İndir"'),
     ('title:"Install &&Update"', 'title:"Güncellemeyi &&Yükle"'),
-    ('"aria-label":"Diagram actions"', '"aria-label":"Diyagram eylemleri"'),
     ('"aria-label":"Edit project icon"', '"aria-label":"Proje simgesini düzenle"'),
-    ('title:"Help improve Grok Bot"', 'title:"Grok Bot\'u geliştirmeye yardım et"'),
     ('ariaLabel:"Save edit"', 'ariaLabel:"Düzenlemeyi kaydet"'),
     ('"aria-label":"Save options"', '"aria-label":"Seçenekleri kaydet"'),
-    ('"aria-label":"Search people"', '"aria-label":"Kişilerde ara"'),
     ('title:"Slack settings"', 'title:"Slack ayarları"'),
     ('"aria-label":"Upload profile photo"', '"aria-label":"Profil fotoğrafı yükle"'),
-    # Ekran Görüntüsü Revizyonu (16.11.2026)
     ('title:"&&Settings"', 'title:"&&Ayarlar"'),
     ('[{value:"low",label:"Low"},{value:"medium",label:"Medium"},{value:"high",label:"High"}]', '[{value:"low",label:"Düşük"},{value:"medium",label:"Orta"},{value:"high",label:"Yüksek"}]'),
-    ('[{value:`low`,label:`Low`},{value:`medium`,label:`Medium`},{value:`high`,label:`High`}]', '[{value:`low`,label:`Düşük`},{value:`medium`,label:`Orta`},{value:`high`,label:`Yüksek`}]'),
     ('`Usage limits reset on ', '`Kullanım limitleri sıfırlanır: '),
     ('`Weekly usage resets on ', '`Haftalık kullanım sıfırlanır: '),
     ('unit:"used",value:', 'unit:"kullanıldı",value:'),
-    ('label:"Manage Origin Settings"', 'label:"Origin Ayarlarını Yönet"'),
     ('label:"Worktree Cleanup"', 'label:"Çalışma Ağacı Temizliği"'),
-    ('title:"Worktree Cleanup"', 'title:"Çalışma Ağacı Temizliği"'),
     ('accessibleLabel:"Worktree Cleanup"', 'accessibleLabel:"Çalışma Ağacı Temizliği"'),
     ('title:"Update mobile auth handling"', 'title:"Mobil kimlik doğrulama işlemini güncelle"'),
-    # Cursor 3.31.11 Görsel Geri Bildirim Kuralları (20.11.2026)
-    ('?"Installing":"Update"', '?"Yükleniyor":"Güncelle"'),
-    ('"Installing update \\u2014 Cursor will close and reopen automatically"', '"Güncelleme yükleniyor — Cursor otomatik olarak kapanıp yeniden açılacak"'),
-    ('="Update: restart Cursor to install"', '="Güncelle: yüklemek için Cursor\'ı yeniden başlat"'),
     ('="Installing update"', '="Güncelleme yükleniyor"'),
-    ('="Update: restart Cursor"', '="Güncelle: Cursor\'ı yeniden başlat"'),
-    ('="Restarting Cursor"', '="Cursor yeniden başlatılıyor"'),
     ('===void 0?"Match":"Custom"', '===void 0?"Eşleştir":"Özel"'),
-    ('===void 0?"Match":"Özel"', '===void 0?"Eşleştir":"Özel"'),
     ('children:"Worker Model"', 'children:"Çalışan Modeli"'),
     ('"aria-label":"Worker Model"', '"aria-label":"Çalışan Modeli"'),
     ('"aria-label":"Worker models"', '"aria-label":"Çalışan modelleri"'),
     ('{value:"match",children:"Match"}', '{value:"match",children:"Eşleştir"}'),
     ('{value:"custom",children:"Custom"}', '{value:"custom",children:"Özel"}'),
     ('?" (the model\'s default effort)":null', '?" (modelin varsayılan düzeyi)":null'),
-    ('"CPP and auto-imports are temporarily disabled"', '"CPP ve otomatik içe aktarmalar geçici olarak devre dışı bırakıldı"'),
     ('"CPP is temporarily disabled"', '"CPP geçici olarak devre dışı bırakıldı"'),
-    ('"Auto-imports are temporarily disabled"', '"Otomatik içe aktarmalar geçici olarak devre dışı bırakıldı"'),
-    # Ekran Görüntüsü Revizyonu (20.11.2026 - 2. Parti: Özel Model, Uzaktan Denetim, Görevler, Ortam/Makine)
     ('"Add Custom Model"]', '"Özel Model Ekle"]'),
     ('="Control local agents from your phone"', '="Telefonunuzdan yerel ajanları kontrol edin"'),
-    ('="Control local agents on this computer from the Cursor iOS app."', '="Bu bilgisayardaki yerel ajanları Cursor iOS uygulamasından kontrol edin."'),
     ('="This computer"', '="Bu bilgisayar"'),
     ('="Other computers"', '="Diğer bilgisayarlar"'),
     ('="Paired devices"', '="Eşleştirilmiş cihazlar"'),
-    ('="Start, check, and reply to agents running on this computer. Needs Cursor open and the computer awake."', '="Bu bilgisayarda çalışan ajanları başlatın, kontrol edin ve yanıtlayın. Cursor\'ın açık ve bilgisayarın uyanık olması gerekir."'),
-    ('="Keep this computer awake"', '="Bu bilgisayarı uyanık tut"'),
-    ('="Stay connected to your phone while plugged in."', '="Şarja takılıyken telefonunuza bağlı kalın."'),
     ('="Turn on Remote Control when you sign in on another computer."', '="Başka bir bilgisayarda oturum açtığınızda Uzaktan Denetim\'i açın."'),
     ('="Disable on all of my computers"', '="Tüm bilgisayarlarımda devre dışı bırak"'),
     ('="You can register again later."', '="Daha sonra tekrar kaydedebilirsiniz."'),
@@ -750,23 +303,17 @@ REPS = [
     ('noDevicesTitle:"No devices paired yet"', 'noDevicesTitle:"Henüz eşleştirilmiş cihaz yok"'),
     ('noDevicesDescription:"Scan a QR code with your iPhone camera to pair."', 'noDevicesDescription:"Eşleştirmek için iPhone kameranızla bir QR kodu tarayın."'),
     ('title:"Pair a device"', 'title:"Cihaz eşleştir"'),
-    ('dialogDescription:"Scan with your iPhone camera to open Cursor and pair."', 'dialogDescription:"Cursor\'ı açıp eşleştirmek için iPhone kameranızla tarayın."'),
-    ('offDescription:"Turn on Remote Control to show a code."', 'offDescription:"Kod göstermek için Uzaktan Denetim\'i açın."'),
     ('turnOn:"Turn On Remote Control"', 'turnOn:"Uzaktan Denetim\'i Aç"'),
     ('turningOn:"Turning on Remote Control\\u2026"', 'turningOn:"Uzaktan Denetim açılıyor\\u2026"'),
     ('preparing:"Preparing a code\\u2026"', 'preparing:"Kod hazırlanıyor\\u2026"'),
-    ('copyLink:"Copy Link"', 'copyLink:"Bağlantıyı Kopyala"'),
     ('copied:"Copied"', 'copied:"Kopyalandı"'),
     ('noApp:"Don\\u2019t have the app?"', 'noApp:"Uygulama yüklü değil mi?"'),
     ('getApp:"Get it on the App Store"', 'getApp:"App Store\'dan Edinin"'),
     ('newCode:"New Code"', 'newCode:"Yeni Kod"'),
-    ('pairedTitle:"Device paired"', 'pairedTitle:"Cihaz eşleştirildi"'),
-    ('errorTitle:"Couldn\\u2019t pair"', 'errorTitle:"Eşleştirilemedi"'),
     ('errorDescription:"Get a new code and scan it again."', 'errorDescription:"Yeni bir kod alıp tekrar tarayın."'),
     ('answering:"Allowing\\u2026"', 'answering:"İzin veriliyor\\u2026"'),
     ('openSettings:"Go to Remote Control settings"', 'openSettings:"Uzaktan Denetim ayarlarına git"'),
     ('pairAnother:"Pair another device"', 'pairAnother:"Başka cihaz eşleştir"'),
-    ('approvalDescription:"It will be able to start, check, and reply to agents on this computer. Only allow it if your device shows this code:"', 'approvalDescription:"Bu bilgisayardaki ajanları başlatabilir, kontrol edebilir ve yanıtlayabilir. Yalnızca cihazınızda şu kod görünüyorsa izin verin:"'),
     ('done:"Done",openSettings:', 'done:"Bitti",openSettings:'),
     ('="Disconnect\\u2026"', '="Bağlantıyı Kes\\u2026"'),
     ('="Disconnect from this computer"', '="Bu bilgisayarla bağlantıyı kes"'),
@@ -776,42 +323,30 @@ REPS = [
     ('="It will be able to start, check, and reply to agents on this computer. Only allow it if your device shows this code:"', '="Bu bilgisayardaki ajanları başlatabilir, kontrol edebilir ve yanıtlayabilir. Yalnızca cihazınızda şu kod görünüyorsa izin verin:"'),
     ('?"Allow this device?":`Allow \\u201C${t}\\u201D?`', '?"Bu cihaza izin verilsin mi?":`\\u201C${t}\\u201D cihazına izin verilsin mi?`'),
     ('`Waiting for approval \\xB7 code ${t.code}`', '`Onay bekleniyor \\xB7 kod ${t.code}`'),
-    ('?"Not used yet":Math.abs(Date.now()-t.lastUsedAtMs)<Qt_?"Last used just now":`Last used ${wne(t.lastUsedAtMs,!0)}`', '?"Henüz kullanılmadı":Math.abs(Date.now()-t.lastUsedAtMs)<Qt_?"Son kullanım: az önce":`Son kullanım: ${wne(t.lastUsedAtMs,!0)}`'),
     ('?"1 device waiting for approval":`${t.count} devices waiting for approval`', '?"1 cihaz onay bekliyor":`${t.count} cihaz onay bekliyor`'),
-    ('?"Requested just now":e===1?"Requested 1 minute ago":`Requested ${e} minutes ago`', '?"Az önce istendi":e===1?"1 dakika önce istendi":`${e} dakika önce istendi`'),
-    ('label:"Tasks",icon:"checks"', 'label:"Görevler",icon:"checks"'),
     ('name:"Tasks",icon:', 'name:"Görevler",icon:'),
     ('headings:[void 0,"Repositories","Environments",void 0]', 'headings:[void 0,"Depolar","Ortamlar",void 0]'),
-    ('n.inlineLabel??(X0(e)?"Cloud":n.icon===void 0', 'n.inlineLabel??(X0(e)?"Bulut":n.icon===void 0'),
-    # 3.31.11 Oncelikli Hover Etiketleri (20.11.2026)
     ('title:"Add repos to this project"', 'title:"Bu projeye depo ekle"'),
     ('"aria-label":"Diff Options"', '"aria-label":"Fark Seçenekleri"'),
     ('"aria-label":"Expand visualization"', '"aria-label":"Görselleştirmeyi genişlet"'),
-    ('"aria-label":"Open fullscreen"', '"aria-label":"Tam ekran aç"'),
     ('title:"Open Project by Id"', 'title:"Kimliğe Göre Proje Aç"'),
     ('"aria-label":"Pull Request Options"', '"aria-label":"Çekme İsteği Seçenekleri"'),
-    ('"aria-label":"Search groups"', '"aria-label":"Gruplarda ara"'),
-    ('placeholder:"Search groups"', 'placeholder:"Gruplarda ara"'),
+    ('"Add a workspace to Cursor to see popular skills, MCPs, subagents, and commands here."', '"Burada popüler becerileri, MCP\'leri, alt ajanları ve komutları görmek için Cursor\'a bir çalışma alanı ekleyin."'),
+    ('"No server-level description was provided for this MCP server."', '"Bu MCP sunucusu için sunucu düzeyinde bir açıklama sağlanmadı."'),
+    ('systemDefault:"System Default"', 'systemDefault:"Sistem Varsayılanı"'),
+
 ]
 
 REGEX_REPS = [
-    # Çalışan Modeli Özeti (20.11.2026)
+    # Çalışan Modeli Özeti
     (re.compile(r'children:\["New workers use ",([^\]\[]+)\]'),
      r'children:["Yeni çalışanlar ",\1," kullanır"]'),
     (re.compile(r'`Disconnect \$\{([^}]+)\} from this computer\?`'),
      r'`${\1} cihazının bu bilgisayarla bağlantısı kesilsin mi?`'),
     (re.compile(r'`Disconnect \$\{([^}]+)\} from all computers\?`'),
      r'`${\1} cihazının tüm bilgisayarlarla bağlantısı kesilsin mi?`'),
-    (re.compile(r'`\$\{t===""\?"This device":`\\u201C\$\{t\}\\u201D`\} can now control agents on this computer\.`'),
-     r'`${t===""?"Bu cihaz":`\\u201C${t}\\u201D`} artık bu bilgisayardaki ajanları kontrol edebilir.`'),
-    # Ses ve Koordinatör Regex Kuralları (14.11.2026)
     (re.compile(r'=\s*["\']Voice chat["\']'), r'="Sesli sohbet"'),
-    (re.compile(r'=\s*["\']Talk with your agents out loud\. Turn this off to hide voice chat everywhere you use Cursor\.["\']'), '="Ajanlarınızla sesli konuşun. Cursor\'ı kullandığınız her yerde sesli sohbeti gizlemek için bunu kapatın."'),
-    (re.compile(r':\s*["\']Coordinator effort["\']'), r':"Composer Düşünme Düzeyi"'),
-    (re.compile(r'label:\s*["\']Coordinator effort["\']'), r'label:"Composer Düşünme Düzeyi"'),
-    (re.compile(r'groupLabel:\s*["\']Coordinator effort["\']'), r'groupLabel:"Composer Düşünme Düzeyi"'),
-
-    # Jenerik "This PC" / "This Mac" -> "Bu Bilgisayar" / "Bu Mac" eşleşmesi (tüm sürümlerde çalışır)
+    # Jenerik "This PC" / "This Mac" -> "Bu Bilgisayar" / "Bu Mac"
     (re.compile(r'([a-zA-Z0-9_$]+)\?"This PC":([a-zA-Z0-9_$]+)\?"This Mac":"This Computer"'),
      r'\1?"Bu Bilgisayar":\2?"Bu Mac":"Bu Bilgisayar"'),
     # Ortam Seçici Başlığı: Select Environment -> Ortam Seç
@@ -819,55 +354,25 @@ REGEX_REPS = [
      r'title:\1?.title??"Ortam Seç"'),
     (re.compile(r'\{"aria-label":`\$\{([a-zA-Z0-9_$]+)\},\s*select environment`'),
      r'{"aria-label":`${\1}, ortam seç`'),
-    # Depo Seçici Alt Menü Arama Kutuları: `Search ${BQ()}...` -> "Bu Bilgisayarda ara..."
+    # Depo Seçici Alt Menü Arama Kutuları
     (re.compile(r'`Search \$\{([a-zA-Z0-9_$]+)\(\)\}\.\.\.`'),
      r'"Bu Bilgisayarda ara..."'),
     (re.compile(r'`Search \$\{([a-zA-Z0-9_$]+)\.name\}\.\.\.`'),
      r'`${\1.name} içinde ara...`'),
-    (re.compile(r'"aria-label":`Search \$\{([a-zA-Z0-9_$]+)\.plural\}`,placeholder:`Search \$\{\1\.plural\}\.\.\.`'),
-     r'"aria-label":`${\1.plural} içinde ara`,placeholder:`${\1.plural} içinde ara...`'),
-    # Bilgisayar Kullanımı (Computer Use) minified değişken ataması
-    (re.compile(r'([a-zA-Z0-9_$]+)="Computer Use",([a-zA-Z0-9_$]+)="Always-allowed apps:'),
-     r'\1="Bilgisayar Kullanımı",\2="Always-allowed apps:'),
-    # Özelleştir sayfası parçalı React dizileri: "Browse Marketplace" ve "Show X more"
-    (re.compile(r'children:\["Show ",([a-zA-Z0-9_$]+)," more"\]'),
-     r'children:[\1," tane daha göster"]'),
-    (re.compile(r'children:\["Browse",([a-zA-Z0-9_$]+)\("span",\{className:"([^"]+)",children:" Marketplace"\}\)\]'),
-     r'children:[\1("span",{className:"\2",children:"Eklenti Pazarına"})," Göz At"]'),
-    # Sistem Tepsisi ve Proje Seçicide "No Repo" -> "Depo Yok" (minified değişken atamaları)
+    # Sistem Tepsisi ve Proje Seçicide "No Repo" -> "Depo Yok"
     (re.compile(r'([a-zA-Z0-9_$]+)="No Repo"'),
      r'\1="Depo Yok"'),
     (re.compile(r'([a-zA-Z0-9_$]+)="No-repo Automations"'),
      r'\1="Deposuz Otomasyonlar"'),
-    # Mikrofon aygıt etiketleri: "Default - ..." -> "Varsayılan - ...", "Communications - ..." -> "İletişim - ..."
-    (re.compile(r'label:([a-zA-Z0-9_$]+)\.label\|\|`Microphone \$\{([a-zA-Z0-9_$]+)\+1\}`'),
-     r'label:(\1.label?\1.label.replace(/^Default - /,"Varsayılan - ").replace(/^Communications - /,"İletişim - "):`Mikrofon ${\2+1}`)'),
-    # Gönderme Anahtar Kelimeleri (Submit Keywords / Voice Submit Keywords) jenerik regex (nd, dd, Kl vb.)
+    # Gönderme Anahtar Kelimeleri (Submit Keywords / Voice Submit Keywords)
     (re.compile(r'([a-zA-Z0-9_$]+)\("voice","submit-keywords",\{label:"Submit Keywords"'),
      r'\1("voice","submit-keywords",{label:"Gönderme Anahtar Kelimeleri"'),
     (re.compile(r'([a-zA-Z0-9_$]+)\("chat","voice-submit-keywords",\{label:"Voice Submit Keywords"'),
      r'\1("chat","voice-submit-keywords",{label:"Sesli Gönderme Anahtar Kelimeleri"'),
-    # Bağlam Ekleme (Attach) searchAliases jenerik regex (we, de, ue vb.)
+    # Bağlam Ekleme (Attach) searchAliases
     (re.compile(r'searchAliases:([a-zA-Z0-9_$]+)==="Attach"\?\["File","Files"\]:void 0'),
      r'searchAliases:\1==="Ekle"?["Dosya","Dosyalar","File","Files"]:void 0'),
-    # Proje başlığı alt açıklaması: "Tracks the decisions, agent work, and follow-through needed to move X forward."
-    (re.compile(r'`Tracks the decisions, agent work, and follow-through needed to move \$\{([a-zA-Z0-9_$]+)\} forward\.`'),
-     r'`${\1} projesini ileriye taşımak için gereken kararları, ajan çalışmalarını ve takipleri izler.`'),
-    (re.compile(r'"Tracks the decisions, agent work, and follow-through needed to move \$\{([a-zA-Z0-9_$]+)\} forward\."'),
-     r'"${\1} projesini ileriye taşımak için gereken kararları, ajan çalışmalarını ve takipleri izler."'),
-    # Tarih ayracı: "Today ${...}" -> "Bugün ${...}"
-    (re.compile(r'\?`Today \$\{([a-zA-Z0-9_$]+)\}`:'),
-     r'?`Bugün ${\1}`:'),
-    (re.compile(r'\?"Today \$\{([a-zA-Z0-9_$]+)\}":'),
-     r'?"Bugün ${\1}":'),
-    # Klasör ekleme: "Add folder on ${...}" -> "${...} üzerinde klasör ekle"
-    (re.compile(r'l=`Add folder on \$\{([a-zA-Z0-9_$]+)\}`'),
-     r'l=`${\1} üzerinde klasör ekle`'),
-    (re.compile(r'`Add folder on \$\{([a-zA-Z0-9_$]+)\}`'),
-     r'`${\1} üzerinde klasör ekle`'),
-    (re.compile(r'"Add folder on \$\{([a-zA-Z0-9_$]+)\}"'),
-     r'"${\1} üzerinde klasör ekle"'),
-    # Yeni Ajan Şablonları: "New Agent in ${...}" -> "${...} içinde Yeni Ajan"
+    # Yeni Ajan Şablonları: "New Agent in ${...}"
     (re.compile(r':`New Agent in \$\{([a-zA-Z0-9_$]+)\.displayName\}`'),
      r':`${\1.displayName} içinde Yeni Ajan`'),
     (re.compile(r':`New Agent in \$\{([a-zA-Z0-9_$]+)\.name\}`'),
@@ -876,49 +381,190 @@ REGEX_REPS = [
      r':`${\1} içinde Yeni Ajan`'),
     (re.compile(r'children:"New Agent in"'),
      r'children:"Şurada Yeni Ajan: "'),
-    # Eklenti Yönetimi "Done" / "Edit" butonu: children:c?"Done":"Edit" -> children:c?"Bitti":"Düzenle"
-    (re.compile(r'children:([a-zA-Z0-9_$]+)\?"Done":"Edit"'),
-     r'children:\1?"Bitti":"Düzenle"'),
-    (re.compile(r'children:([a-zA-Z0-9_$]+)\?`Done`:`Edit`'),
-     r'children:\1?`Bitti`:`Düzenle`'),
-    # Tam Ekran Buton Tooltip'i: "Exit Full Screen" / "Enter Full Screen"
+    # Tam Ekran Buton Tooltip'i
     (re.compile(r'([a-zA-Z0-9_$]+)\?"Exit Full Screen":"Enter Full Screen"'),
      r'\1?"Tam Ekrandan Çık":"Tam Ekrana Geç"'),
-    # Yanıt Değerlendirme (Good / Bad Response):
-    (re.compile(r'([a-zA-Z0-9_$]+)==="up"\?"Good Response":"Bad Response"'),
-     r'\1==="up"?"İyi Yanıt":"Kötü Yanıt"'),
-    (re.compile(r'([a-zA-Z0-9_$]+)===`up`\?`Good Response`:`Bad Response`'),
-     r'\1===`up`?`İyi Yanıt`:`Kötü Yanıt`'),
-    # İletiyi Kopyala (data-tooltip-title ve aria-label)
-    (re.compile(r'\[([a-zA-Z0-9_$]+)\]:"Copy Message"'),
-     r'[\1]:"İletiyi Kopyala"'),
-    (re.compile(r'([a-zA-Z0-9_$]+)\?"Copied":"Copy message"'),
-     r'\1?"Kopyalandı":"İletiyi kopyala"'),
-    (re.compile(r'([a-zA-Z0-9_$]+)\?"Copied!":"Copy Message"'),
-     r'\1?"Kopyalandı!":"İletiyi Kopyala"'),
+    # İletiyi Kopyala (copy / Copy Message)
     (re.compile(r'\{id:"copy",label:([a-zA-Z0-9_$]+)\?"Copy Message":"Copy"'),
      r'{id:"copy",label:\1?"İletiyi Kopyala":"Kopyala"'),
-    # Sohbeti Çatalla (data-tooltip-title ve aria-label)
-    (re.compile(r'\[([a-zA-Z0-9_$]+)\]:"Fork Chat"'),
-     r'[\1]:"Sohbeti Çatalla"'),
-    (re.compile(r'([a-zA-Z0-9_$]+)\?"Forking chat":"Fork chat"'),
-     r'\1?"Sohbet çatallanıyor...":"Sohbeti çatalla"'),
-    # Yanıtla (data-tooltip-title ve aria-label)
-    (re.compile(r'\[([a-zA-Z0-9_$]+)\]:"Reply","aria-label":"Reply"'),
-     r'[\1]:"Yanıtla","aria-label":"Yanıtla"'),
+    # 3.34.8 Değişken-bağımsızlaştırılmış kurallar (eski gRy, Eln, oHb, SPm, V0m, XNs, X0 vb. yerine)
+    (re.compile(r'function ([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)\)\{return \2\?"Mark as Read":"Mark as Unread"\}'),
+     r'function \1(\2){return \2?"Okundu Olarak İşaretle":"Okunmadı Olarak İşaretle"}'),
+    (re.compile(r'\b([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),"Open"\):\1\(([a-zA-Z0-9_$]+),"Done"\)'),
+     r'\1(\2,"Açık"):\1(\3,"Tamamlandı")'),
+    (re.compile(r'return ([a-zA-Z0-9_$]+)>=([a-zA-Z0-9_$]+)\?`in \$\{([a-zA-Z0-9_$]+)\(\1-\2\)\}`:`\$\{\3\(\2-\1\)\} ago`'),
+     r'return \1>=\2?`${\3(\1-\2)} içinde`:`${\3(\2-\1)} önce`'),
+    (re.compile(r'return ([a-zA-Z0-9_$]+)<([a-zA-Z0-9_$]+)\?"just now":\1<([a-zA-Z0-9_$]+)\?`\$\{Math\.floor\(\1/\2\)\}m ago`:\1<([a-zA-Z0-9_$]+)\?`\$\{Math\.floor\(\1/\3\)\}h ago`:\1<([a-zA-Z0-9_$]+)\?`\$\{Math\.floor\(\1/\4\)\}d ago`:\1<([a-zA-Z0-9_$]+)\?`\$\{Math\.floor\(\1/\5\)\}w ago`:\1<([a-zA-Z0-9_$]+)\?`\$\{Math\.floor\(\1/\6\)\}mo ago`:`\$\{Math\.floor\(\1/\7\)\}y ago`'),
+     r'return \1<\2?"az önce":\1<\3?`${Math.floor(\1/\2)} dk önce`:\1<\4?`${Math.floor(\1/\3)} sa önce`:\1<\5?`${Math.floor(\1/\4)} gün önce`:\1<\6?`${Math.floor(\1/\5)} hf önce`:\1<\7?`${Math.floor(\1/\6)} ay önce`:`${Math.floor(\1/\7)} yıl önce`'),
+    (re.compile(r'([a-zA-Z0-9_$]+)=([a-zA-Z0-9_$]+)\?`\$\{\2\} ago`:"never marked closed"'),
+     r'\1=\2?`${\2} önce`:"hiç kapatılmadı"'),
+    (re.compile(r'\{(\[[a-zA-Z0-9_$]+\]):"Project Rules",(\[[a-zA-Z0-9_$]+\]):"Team Rules",(\[[a-zA-Z0-9_$]+\]):"Cursor Skills",(\[[a-zA-Z0-9_$]+\]):"User Skills",(\[[a-zA-Z0-9_$]+\]):"Workspace Skills",(\[[a-zA-Z0-9_$]+\]):"Plugin Skills",(\[[a-zA-Z0-9_$]+\]):"Other",(\[[a-zA-Z0-9_$]+\]):"Cursor MCPs",(\[[a-zA-Z0-9_$]+\]):"User MCPs",(\[[a-zA-Z0-9_$]+\]):"Team MCPs",(\[[a-zA-Z0-9_$]+\]):"Plugin MCPs",(\[[a-zA-Z0-9_$]+\]):"Other MCPs"\}'),
+     r'{\1:"Proje Kuralları",\2:"Ekip Kuralları",\3:"Cursor Becerileri",\4:"Kullanıcı Becerileri",\5:"Çalışma Alanı Becerileri",\6:"Eklenti Becerileri",\7:"Diğer",\8:"Cursor MCP\'leri",\9:"Kullanıcı MCP\'leri",\g<10>:"Ekip MCP\'leri",\g<11>:"Eklenti MCP\'leri",\g<12>:"Diğer MCP\'ler"}'),
+    (re.compile(r'([a-zA-Z0-9_$]+)\.inlineLabel\?\?\(([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)\)\?"Cloud":\1\.icon===void 0'),
+     r'\1.inlineLabel??(\2(\3)?"Bulut":\1.icon===void 0'),
+    (re.compile(r'([a-zA-Z0-9_$]+)="New subagent"'), r'\1="Yeni alt ajan"'),
+    (re.compile(r'([a-zA-Z0-9_$]+)="Resuming subagent"'), r'\1="Alt ajan sürdürülüyor"'),
+    (re.compile(r',title:([a-zA-Z0-9_$]+)\(3838,"Clear All Notifications"\)'), r',title:\1(3838,"Tüm Bildirimleri Temizle")'),
+    (re.compile(r',title:([a-zA-Z0-9_$]+)\(3840,"Hide Notifications"\)'), r',title:\1(3840,"Bildirimleri Gizle")'),
+    (re.compile(r'([a-zA-Z0-9_$]+)\.action==="create_command"\?"Create Command":"Manage Commands"'),
+     r'\1.action==="create_command"?"Komut Oluştur":"Komutları Yönet"'),
+    (re.compile(r'([a-zA-Z0-9_$]+)=([a-zA-Z0-9_$]+)===void 0\?"Summarize your changes\.\.\.":\2'),
+     r'\1=\2===void 0?"Değişikliklerinizi özetleyin...":\2'),
+    (re.compile(r'([a-zA-Z0-9_$]+)\.canSteer\?"Sends now, interrupting the agent":"Şimdi gönder"'),
+     r'\1.canSteer?"Ajanı keserek hemen gönderir":"Şimdi gönder"'),
+    (re.compile(r'([a-zA-Z0-9_$]+)\?"Name or email":"Invite teammates"'),
+     r'\1?"Ad veya e-posta":"Takım arkadaşlarını davet et"'),
+    (re.compile(r'children:([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+),\{children:"Owner"\}\)'),
+     r'children:\1(\2,{children:"Sahip"})'),
+    (re.compile(r'([a-zA-Z0-9_$]+)="Side Chat"'), r'\1="Yan Sohbet"'),
+    (re.compile(r'([a-zA-Z0-9_$]+)="New Side Chat"'), r'\1="Yeni Yan Sohbet"'),
+    (re.compile(r'case ([a-zA-Z0-9_$.]+)\.SideChat:return"Side Chat"'),
+     r'case \1.SideChat:return"Yan Sohbet"'),
+    (re.compile(r'([a-zA-Z0-9_$]+)\(11631,"Side Chat"\)'), r'\1(11631,"Yan Sohbet")'),
+    (re.compile(r'([a-zA-Z0-9_$]+)\(11632,"Side Chat"\)'), r'\1(11632,"Yan Sohbet")'),
+    (re.compile(r'children:\["Browse",([a-zA-Z0-9_$]+)\(" Marketplace"\)\]'),
+     r'children:[\1("Pazar Yerine "),"Göz At"]'),
+    (re.compile(r'unlabeled:([a-zA-Z0-9_$]+)=>`Microphone \$\{\1\}`'),
+     r'unlabeled:\1=>`Mikrofon ${\1}`'),
+    (re.compile(r'([a-zA-Z0-9_$]+)="Coordinator effort"'), r'\1="Composer Düşünme Düzeyi"'),
 ]
+
+
+_GENERIC_IDENTIFIERS = {'children', 'displayName', 'function', 'return', 'searchAliases', 'className', 'aria-label', 'unlabeled', 'action'}
+
+
+def _extract_anchor(pattern):
+    # Önce tırnak/ters tırnak içindeki nadir değişmezleri ara
+    clean = pattern.replace(r'\.', '.').replace(r'\?', '?').replace(r'\(', '(').replace(r'\)', ')').replace(r'\"', '"')
+    quoted = re.findall(r'["`]([A-Za-z][^"`\\${}\[\]()]{3,})["`]', clean)
+    quoted = [q for q in quoted if 'a-zA-Z' not in q and q not in _GENERIC_IDENTIFIERS]
+    if quoted:
+        return max(quoted, key=len)
+    lits = re.findall(r'[A-Za-z][A-Za-z0-9_ .-]{4,}', clean)
+    lits = [l for l in lits if 'a-zA-Z' not in l and l not in _GENERIC_IDENTIFIERS]
+    return max(lits, key=len) if lits else None
+
+
+def _fast_subn(pat, rep, text):
+    anc = _extract_anchor(pat.pattern)
+    if anc:
+        if anc not in text:
+            return text, 0
+        intervals = []
+        pos = 0
+        alen = len(anc)
+        slen = len(text)
+        while True:
+            idx = text.find(anc, pos)
+            if idx == -1:
+                break
+            ws = max(0, idx - 180)
+            we = min(slen, idx + alen + 320)
+            if intervals and ws <= intervals[-1][1]:
+                intervals[-1] = (intervals[-1][0], max(intervals[-1][1], we))
+            else:
+                intervals.append((ws, we))
+            pos = idx + alen
+        if not intervals:
+            return text, 0
+        out = []
+        last = 0
+        cnt = 0
+        for ws, we in intervals:
+            out.append(text[last:ws])
+            seg, c = pat.subn(rep, text[ws:we])
+            out.append(seg)
+            cnt += c
+            last = we
+        out.append(text[last:])
+        return ''.join(out), cnt
+    return pat.subn(rep, text)
+
+
+def _build_trie_regex(keys):
+    trie = {}
+    for k in keys:
+        if not k:
+            continue
+        node = trie
+        for ch in k:
+            node = node.setdefault(ch, {})
+        node[''] = True
+
+    def _emit(node):
+        has_end = '' in node
+        children = [(c, v) for c, v in node.items() if c != '']
+        if not children:
+            return ''
+        parts = []
+        for c, v in sorted(children):
+            buf = [re.escape(c)]
+            cur = v
+            while '' not in cur and len(cur) == 1:
+                nc, nv = next(iter(cur.items()))
+                buf.append(re.escape(nc))
+                cur = nv
+            sub = _emit(cur)
+            parts.append(''.join(buf) + sub)
+        body = parts[0] if len(parts) == 1 else '(?:' + '|'.join(parts) + ')'
+        if has_end:
+            return '(?:' + body + ')?'
+        return body
+
+    return re.compile(_emit(trie)) if trie else None
+
+
+_REPS_BUCKETS = None
+
+
+def _get_reps_matcher():
+    global _REPS_BUCKETS
+    if _REPS_BUCKETS is not None:
+        return _REPS_BUCKETS
+    buckets = {'"': {}, '`': {}, '{': {}, 'case': {}, 'prop': {}, 'other': {}}
+    for a, b in REPS:
+        if a[0] == '"':
+            key = '"'
+        elif a[0] == '`':
+            key = '`'
+        elif a[0] == '{':
+            key = '{'
+        elif a.startswith('case"'):
+            key = 'case'
+        elif re.match(r'^(?:label|title|children|description|placeholder|action|ariaLabel|tooltip|value|variant|role|doneAction):', a):
+            key = 'prop'
+        else:
+            key = 'other'
+        buckets[key].setdefault(a, b)
+    compiled = []
+    for key in ('"', '`', '{', 'case', 'prop', 'other'):
+        mp = buckets[key]
+        if mp:
+            compiled.append((mp, _build_trie_regex(mp.keys())))
+    _REPS_BUCKETS = compiled
+    return _REPS_BUCKETS
+
+
+def patch_text(s):
+    n = 0
+    for pat, rep in REGEX_REPS:
+        s, c = _fast_subn(pat, rep, s)
+        n += c
+    for mp, rx in _get_reps_matcher():
+        hits = [0]
+
+        def _repl(m, _mp=mp, _h=hits):
+            _h[0] += 1
+            return _mp[m.group(0)]
+
+        s = rx.sub(_repl, s)
+        n += hits[0]
+    return s, n
+
 
 if __name__ == '__main__':
     for fname in ['workbench.desktop.main.js', 'workbench.glass.main.js']:
         s = io.open(fname, encoding='utf-8').read()
-        n = 0
-        for pat, rep in REGEX_REPS:
-            s, c = pat.subn(rep, s)
-            n += c
-        for a, b in REPS:
-            c = s.count(a)
-            if c:
-                s = s.replace(a, b)
-                n += c
+        s, n = patch_text(s)
         io.open(fname, 'w', encoding='utf-8', newline='').write(s)
         print(fname, 'degisim:', n)

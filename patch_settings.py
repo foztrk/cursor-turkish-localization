@@ -1,6 +1,90 @@
 # -*- coding: utf-8 -*-
 # Cursor Ayarlari satirlari (label/description ciftleri) + Connect butonu + kalan basliklar.
 import io
+import re
+
+
+def _build_trie_regex(keys):
+    trie = {}
+    for k in keys:
+        if not k:
+            continue
+        node = trie
+        for ch in k:
+            node = node.setdefault(ch, {})
+        node[''] = True
+
+    def _emit(node):
+        has_end = '' in node
+        children = [(c, v) for c, v in node.items() if c != '']
+        if not children:
+            return ''
+        parts = []
+        for c, v in sorted(children):
+            buf = [re.escape(c)]
+            cur = v
+            while '' not in cur and len(cur) == 1:
+                nc, nv = next(iter(cur.items()))
+                buf.append(re.escape(nc))
+                cur = nv
+            sub = _emit(cur)
+            parts.append(''.join(buf) + sub)
+        body = parts[0] if len(parts) == 1 else '(?:' + '|'.join(parts) + ')'
+        if has_end:
+            return '(?:' + body + ')?'
+        return body
+
+    return re.compile(_emit(trie)) if trie else None
+
+
+_SETTINGS_MAP = None
+_SETTINGS_RE = None
+
+
+def _get_settings_matcher():
+    global _SETTINGS_MAP, _SETTINGS_RE
+    if _SETTINGS_MAP is not None:
+        return _SETTINGS_MAP, _SETTINGS_RE
+    mp = {}
+    for t, d, t2, d2 in pairs:
+        mp['label:"%s",description:"%s"' % (t, d)] = 'label:"%s",description:"%s"' % (t2, d2)
+    for t, d, t2, d2 in title_pairs:
+        if d is None:
+            mp['title:"%s"' % t] = 'title:"%s"' % t2
+        else:
+            mp['title:"%s",description:"%s"' % (t, d)] = 'title:"%s",description:"%s"' % (t2, d2)
+    for a, b in connect:
+        mp[a] = b
+    _SETTINGS_MAP = mp
+    _SETTINGS_RE = _build_trie_regex(mp.keys())
+    return _SETTINGS_MAP, _SETTINGS_RE
+
+
+def patch_text(s):
+    mp, rx = _get_settings_matcher()
+    if not rx:
+        return s, 0
+    hits = [0]
+
+    def _repl(m):
+        hits[0] += 1
+        return mp[m.group(0)]
+
+    s = rx.sub(_repl, s)
+    return s, hits[0]
+
+
+def patch_settings_bundles(files=None):
+    if files is None:
+        files = ["workbench.desktop.main.js", "workbench.glass.main.js"]
+    results = {}
+    for fname in files:
+        s = io.open(fname, encoding="utf-8").read()
+        s, total = patch_text(s)
+        io.open(fname, "w", encoding="utf-8", newline="").write(s)
+        print(fname, "degisim:", total)
+        results[fname] = total
+    return results
 
 pairs = [
  ("Marketplace Access", "Select who can see and use plugins from this team marketplace",
@@ -260,31 +344,5 @@ connect = [
  ('title:{value:"Connect Slack",original:"Connect Slack"}', 'title:{value:"Slack\'i Bağla",original:"Connect Slack"}'),
 ]
 
-for fname in ["workbench.desktop.main.js", "workbench.glass.main.js"]:
-    s = io.open(fname, encoding="utf-8").read()
-    total = 0
-    for t, d, t2, d2 in pairs:
-        old = 'label:"%s",description:"%s"' % (t, d)
-        new = 'label:"%s",description:"%s"' % (t2, d2)
-        c = s.count(old)
-        if c:
-            s = s.replace(old, new)
-            total += c
-    for t, d, t2, d2 in title_pairs:
-        if d is None:
-            old = 'title:"%s"' % t
-            new = 'title:"%s"' % t2
-        else:
-            old = 'title:"%s",description:"%s"' % (t, d)
-            new = 'title:"%s",description:"%s"' % (t2, d2)
-        c = s.count(old)
-        if c:
-            s = s.replace(old, new)
-            total += c
-    for a, b in connect:
-        c = s.count(a)
-        if c:
-            s = s.replace(a, b)
-            total += c
-    io.open(fname, "w", encoding="utf-8", newline="").write(s)
-    print(fname, "degisim:", total)
+if __name__ == "__main__":
+    patch_settings_bundles()

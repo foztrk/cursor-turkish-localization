@@ -5,8 +5,16 @@ import io
 import json
 import os
 import re
+import sys
 
-FILES = ["workbench.desktop.main.js", "workbench.glass.main.js"]
+FILES = [
+    "workbench.desktop.main.js",
+    "workbench.glass.main.js",
+    "workbench.anysphere-ui.js",
+    "workbench.xai-commerce-prepaid.js",
+    "workbench.anysphere-ui-automations.js",
+]
+MOLTEN_ASSETS_DIR = r"C:\Program Files\cursor\resources\app\molten\dist\renderer\assets"
 HOVER_PROPS = {"title", "tooltip", "ariaLabel", "aria-label"}
 PROPS = (
     "title", "tooltip", "ariaLabel", "aria-label", "label", "placeholder",
@@ -16,8 +24,7 @@ PROPS = (
 )
 VALUE_RE = re.compile(
     r'(?P<prop>(?:"aria-label"|' + "|".join(re.escape(p) for p in PROPS if p != "aria-label") +
-    r')):(?P<value>"(?:\\.|[^"\\])*")'
-)
+    r')):(?:"(?P<dq>(?:\\.|[^"\\])*)"|`(?P<bt>(?:\\u[0-9a-fA-F]{4}|\\x[0-9a-fA-F]{2}|[^`\\$\n\r]){2,240})`)')
 TURKISH = re.compile("[çğıöşüÇĞİÖŞÜ]")
 TECHNICAL = re.compile(
     r"^(?:[a-z0-9_.:/@-]+|[A-Z0-9_]+|#[0-9a-fA-F]+|--[a-z-]+)$"
@@ -64,29 +71,88 @@ def high_confidence_hover(value):
     return any(word in ACTION_WORDS for word in words)
 
 
+def _load_known_dictionaries():
+    base = os.path.dirname(os.path.abspath(__file__))
+    if base not in sys.path:
+        sys.path.insert(0, base)
+    import patch_molten
+
+    unified = patch_molten._load_unified_en_tr_dict()
+    translations = dict(unified)
+    for fn in ("cursor-ui-tm.json", "molten-tm.json"):
+        if os.path.exists(fn):
+            try:
+                raw = json.load(io.open(fn, encoding="utf-8"))
+                if isinstance(raw, dict):
+                    translations.update(raw)
+            except Exception:
+                pass
+    translated_values = {
+        value for value in translations.values() if isinstance(value, str)
+    }
+    molten_tr = {}
+    if os.path.exists("molten-i18n-tr.json"):
+        try:
+            raw_m = json.load(io.open("molten-i18n-tr.json", encoding="utf-8"))
+            if isinstance(raw_m, dict):
+                molten_tr = raw_m
+        except Exception:
+            pass
+    known = set()
+    if os.path.exists("bilinen-ingilizce.json"):
+        known = set(json.load(io.open("bilinen-ingilizce.json", encoding="utf-8")))
+    return patch_molten, translations, translated_values, molten_tr, known
+
+
+def _scan_source(source, display_name, found, patch_molten, translations, translated_values, molten_tr, known):
+    protected = getattr(patch_molten, "PROTECTED_PROP_LOGIC_PAIRS", set())
+    for match in VALUE_RE.finditer(source):
+        prop_raw = match.group("prop").strip('"')
+        dq_raw = match.group("dq")
+        if dq_raw is not None:
+            try:
+                value = json.loads('"' + dq_raw + '"')
+            except (TypeError, ValueError):
+                continue
+        else:
+            bt_raw = match.group("bt")
+            if bt_raw is None or "${" in bt_raw:
+                continue
+            value = patch_molten._decode_js_uesc(bt_raw)
+        if (prop_raw, value) in protected:
+            continue
+        if (
+            value in translations
+            or value in translated_values
+            or value in known
+            or value in molten_tr
+            or patch_molten._molten_hash_id(value) in molten_tr
+            or not visible_english_candidate(value)
+        ):
+            continue
+        item = found[value]
+        item["count"] += 1
+        item["props"].add(prop_raw)
+        item["files"].add(display_name)
+
+
 def main():
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    translations = json.load(io.open("cursor-ui-tm.json", encoding="utf-8"))
-    translated_values = {value for value in translations.values()
-                         if isinstance(value, str)}
-    known = set(json.load(io.open("bilinen-ingilizce.json", encoding="utf-8")))
+    patch_molten, translations, translated_values, molten_tr, known = _load_known_dictionaries()
     found = collections.defaultdict(lambda: {"count": 0, "props": set(), "files": set()})
     for filename in FILES:
         if not os.path.exists(filename):
             continue
-        source = io.open(filename, encoding="utf-8").read()
-        for match in VALUE_RE.finditer(source):
-            try:
-                value = json.loads(match.group("value"))
-            except (TypeError, ValueError):
+        source = io.open(filename, encoding="utf-8", errors="ignore").read()
+        _scan_source(source, filename, found, patch_molten, translations, translated_values, molten_tr, known)
+
+    if os.path.isdir(MOLTEN_ASSETS_DIR):
+        for fname in sorted(os.listdir(MOLTEN_ASSETS_DIR)):
+            if patch_molten._should_skip_molten_asset(fname):
                 continue
-            if (value in translations or value in translated_values or value in known
-                    or not visible_english_candidate(value)):
-                continue
-            item = found[value]
-            item["count"] += 1
-            item["props"].add(match.group("prop").strip('"'))
-            item["files"].add(filename)
+            fpath = os.path.join(MOLTEN_ASSETS_DIR, fname)
+            source = io.open(fpath, encoding="utf-8", errors="ignore").read()
+            _scan_source(source, f"molten/{fname}", found, patch_molten, translations, translated_values, molten_tr, known)
 
     hover = {value: item for value, item in found.items()
              if item["props"] & HOVER_PROPS}
