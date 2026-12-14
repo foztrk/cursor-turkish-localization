@@ -481,6 +481,18 @@ MOLTEN_REPLACEMENTS = [
      'tabs:{plugins:`Eklentiler`,mcps:`MCP\'ler`,skills:`Beceriler`,agents:`Alt Ajanlar`,rules:`Kurallar`,commands:`Komutlar`,hooks:`Kancalar`}'),
     ('`This marketplace and its access settings will be removed. The source repository won\'t be affected.`',
      '`Bu pazar yeri ve erişim ayarları kaldırılacak. Kaynak depo bundan etkilenmez.`'),
+
+    # === Güvenlik Ajanları Fallback Dizgileri (security-agents) ===
+    ("repo_unreachable:`Can't reach repo`",
+     "repo_unreachable:`Depoya ulaşılamıyor`"),
+    ("repositoryUnreachable:`Cursor couldn't reach this repository, so no cloud agent could start. Check that the finding's repository URL is the repository's clone URL, and that your team's source control integration can access it.`",
+     "repositoryUnreachable:`Cursor bu depoya ulaşamadığı için bulut ajanı başlatılamadı. Bulgunun depo URL'sinin deponun klonlama URL'si olduğunu ve ekibinizin kaynak denetimi tümleştirmesinin buna erişebildiğini doğrulayın.`"),
+    ("customInstructionScannerDescription:`Tell the scanner where and how to scan, such as what to focus on, what to skip, or context about your project.`",
+     "customInstructionScannerDescription:`Tarayıcıya neleri ve nasıl tarayacağını bildirin; örneğin nelere odaklanacağı, neleri atlayacağı veya projenizle ilgili bağlam bilgileri.`"),
+    ("customInstructionReviewerCaption:`To add threat modeling instructions for a repository, check in a .grok/SECURITY_REVIEW.md file.`",
+     "customInstructionReviewerCaption:`Bir depo için tehdit modelleme yönergeleri eklemek amacıyla .grok/SECURITY_REVIEW.md dosyasını depoya işleyin.`"),
+    ("customInstructionScannerCaption:`To add threat modeling instructions for a repository, check in a .grok/VULNERABILITY_SCAN.md file.`",
+     "customInstructionScannerCaption:`Bir depo için tehdit modelleme yönergeleri eklemek amacıyla .grok/VULNERABILITY_SCAN.md dosyasını depoya işleyin.`"),
 ]
 
 
@@ -685,8 +697,20 @@ MOLTEN_GUARDED_REGEX_REPS = [
      re.compile(r'addToCursor:`Add to Cursor`,imported:`Imported`,local:`Local`,extension:`Extension`'),
      r'addToCursor:`Cursor\'a Ekle`,imported:`İçe Aktarıldı`,local:`Yerel`,extension:`Uzantı`'),
     ("Verified by Cursor",
-     re.compile(r'verified:`(?:Verified|Doğrulandı)`,verifiedByCursor:`Verified by Cursor`,website:`Website`,repository:`Repository`'),
-     r'verified:`Doğrulandı`,verifiedByCursor:`Cursor Tarafından Doğrulandı`,website:`Web Sitesi`,repository:`Depo`'),
+     re.compile(
+         r'(local:`(?:Local|Yerel)`,extension:`(?:Extension|Uzantı)`,)?'
+         r'(verified:`(?:Verified|Doğrulandı)`,)?'
+         r'(errorLoadingPlugin:`(?:Error loading plugin|Eklenti yüklenirken hata oluştu)`,)?'
+         r'verifiedByCursor:`Verified by Cursor`,website:`Website`,repository:`Repository`'
+         r'(,openInEditor:`Open in Editor`)?'
+     ),
+     lambda m: (
+         ('local:`Yerel`,extension:`Uzantı`,' if m.group(1) else '')
+         + ('verified:`Doğrulandı`,' if m.group(2) else '')
+         + ('errorLoadingPlugin:`Eklenti yüklenirken hata oluştu`,' if m.group(3) else '')
+         + 'verifiedByCursor:`Cursor Tarafından Doğrulandı`,website:`Web Sitesi`,repository:`Depo`'
+         + (',openInEditor:`Düzenleyicide Aç`' if m.group(4) else '')
+     )),
     ("authenticate:",
      re.compile(r'authenticate:`Authenticate`,connected:`Connected`,viewMore:([a-zA-Z0-9_$]+)=>`View \$\{\1\} More`,back:`Back`'),
      r'authenticate:`Kimlik Doğrula`,connected:`Bağlı`,viewMore:\1=>`${\1} Tane Daha Gör`,back:`Geri`'),

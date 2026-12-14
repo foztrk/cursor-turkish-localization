@@ -402,6 +402,8 @@ WINDOWS_HIDE_TARGETS = [
          r'\1,windowsHide:true\2'),
         (re.compile(r'(\(0,import_node_child_process\d+\.spawn\)\(file2,hardenedArgs,\{\.\.\.rest,env:withGitEnv\(hardenedArgs,env2\))(\})'),
          r'\1,windowsHide:true\2'),
+        (re.compile(r'(execFileAsync\d+\(file2,hardenedArgs,\{\.\.\.rest,encoding,env:withGitEnv\(hardenedArgs,env2\))(\})'),
+         r'\1,windowsHide:true\2'),
         (re.compile(r'(spawnWorkload\(gitExecFile,"git",args,\{cwd:cwd2,timeout:timeout2,\s*killSignal:"SIGKILL",maxBuffer:8388608,env:\{GIT_OPTIONAL_LOCKS:"0"\})(\})'),
          r'\1,windowsHide:true\2'),
         (re.compile(r'(spawnWorkload\(import_node_child_process\d+\.execFileSync,binaryPath,args,\{stdio:\["ignore","ignore","pipe"\],timeout:PREFLIGHT_PROBE_TIMEOUT_MS,env:env2,shell:false)(\})'),

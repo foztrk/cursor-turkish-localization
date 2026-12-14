@@ -62,61 +62,153 @@ REPLACEMENTS = {
 }
 
 
+_WARNING_PATTERN = re.compile(
+    r'children:\["With your Cursor"," ",(?P<plan>[A-Za-z_$][\w$]*),'
+    r'"subscription, you do not need to use your own ",(?P<api>[A-Za-z_$][\w$]*)," key!"\]'
+)
+_TURN_OFF_PATTERN = re.compile(
+    r'children:\["Turn Off ",(?P<api>[A-Za-z_$][\w$]*)," Key"\]'
+)
+_MARKDOWN_PATTERN = re.compile(
+    r'(?P<local>[A-Za-z_$][\w$]*)=(?P<obj>[A-Za-z_$][\w$]*)\.markdownContent;'
+)
+_TEXTCONTENT_PATTERN = re.compile(
+    r'(?P<target>[A-Za-z_$][\w$]*\.textContent=)'
+    r'(?P<obj>[A-Za-z_$][\w$]*)\.(?P<field>primaryText|secondaryText|tertiaryText)(?P<tail>\?\?null|\?\?"")?'
+)
+_TEXTCONTENT_SUFFIXES = ('.primaryText', '.secondaryText', '.tertiaryText')
+
+
+def _subn_anchored(source, anchor, pattern, repl, backward_eq=False, max_forward=512, field_suffixes=None):
+    """Anchor alt-dizgisi uzerinden yalnizca eslesen pencerelerde regex uygular."""
+    parts = []
+    last_end = 0
+    search_pos = 0
+    count = 0
+    n = len(source)
+    anchor_len = len(anchor)
+
+    while True:
+        idx = source.find(anchor, search_pos)
+        if idx == -1:
+            break
+
+        if field_suffixes is not None:
+            k = idx + anchor_len
+            if k >= n:
+                break
+            ch0 = source[k]
+            if not (ch0 == '_' or ch0 == '$' or ch0.isalpha()):
+                search_pos = k
+                continue
+            p = k + 1
+            while p < n:
+                ch = source[p]
+                if ch == '_' or ch == '$' or ch.isalnum():
+                    p += 1
+                else:
+                    break
+            if not source.startswith(field_suffixes, p):
+                search_pos = p
+                continue
+            end = min(n, p + 14 + 6)
+            j = idx - 1
+            while j >= last_end:
+                ch = source[j]
+                if ch == '_' or ch == '$' or ch.isalnum():
+                    j -= 1
+                else:
+                    break
+            start = j + 1
+        elif backward_eq:
+            end = idx + anchor_len
+            j = idx - 1
+            eq_seen = False
+            while j >= last_end:
+                ch = source[j]
+                if ch == '=':
+                    if eq_seen:
+                        break
+                    eq_seen = True
+                    j -= 1
+                elif ch == '_' or ch == '$' or ch.isalnum():
+                    j -= 1
+                else:
+                    break
+            start = j + 1
+        else:
+            start = idx
+            end = min(n, idx + max_forward)
+
+        m = pattern.search(source, start, end)
+        if m:
+            parts.append(source[last_end:m.start()])
+            parts.append(repl(m))
+            last_end = m.end()
+            count += 1
+            search_pos = m.end()
+        else:
+            search_pos = idx + anchor_len
+
+    if not count:
+        return source, 0
+    parts.append(source[last_end:])
+    return ''.join(parts), count
+
+
 def patch_runtime_text_sources(source):
     """Sunucudan gelen metinleri ekrana basan React/DOM noktalarini yamalar."""
     changes = 0
 
-    warning_pattern = re.compile(
-        r'children:\["With your Cursor"," ",(?P<plan>[A-Za-z_$][\w$]*),'
-        r'"subscription, you do not need to use your own ",(?P<api>[A-Za-z_$][\w$]*)," key!"\]'
-    )
-    source, count = warning_pattern.subn(
+    source, count = _subn_anchored(
+        source,
+        'children:["With your Cursor"," ",',
+        _WARNING_PATTERN,
         lambda match: (
             'children:["Cursor"," ",' + match.group('plan') +
             ',"aboneliğinizle kendi ",' + match.group('api') +
             '," anahtarınızı kullanmanız gerekmez!"]'
         ),
-        source,
+        max_forward=512,
     )
     changes += count
 
-    turn_off_pattern = re.compile(
-        r'children:\["Turn Off ",(?P<api>[A-Za-z_$][\w$]*)," Key"\]'
-    )
-    source, count = turn_off_pattern.subn(
-        lambda match: 'children:[' + match.group('api') + '," Anahtarını Kapat"]',
+    source, count = _subn_anchored(
         source,
+        'children:["Turn Off ",',
+        _TURN_OFF_PATTERN,
+        lambda match: 'children:[' + match.group('api') + '," Anahtarını Kapat"]',
+        max_forward=256,
     )
     changes += count
 
     # Model bilgileri AvailableModelsResponse.tooltipData alanindan gelir.
     # Tooltip olusturucusunu genel DOM gozlemcisinden once ceviri katmanina bagla.
-    markdown_pattern = re.compile(
-        r'(?P<local>[A-Za-z_$][\w$]*)=(?P<obj>[A-Za-z_$][\w$]*)\.markdownContent;'
-    )
-    source, count = markdown_pattern.subn(
+    source, count = _subn_anchored(
+        source,
+        '.markdownContent;',
+        _MARKDOWN_PATTERN,
         lambda match: (
             match.group('local') + '=globalThis.__cursorTrTranslateModelTooltip?.('
             + match.group('obj') + '.markdownContent)||' + match.group('obj') + '.markdownContent;'
         ),
-        source,
+        backward_eq=True,
     )
     changes += count
 
-    for field in ('primaryText', 'secondaryText', 'tertiaryText'):
-        field_pattern = re.compile(
-            r'(?P<target>[A-Za-z_$][\w$]*\.textContent=)'
-            r'(?P<obj>[A-Za-z_$][\w$]*)\.' + field + r'(?P<tail>\?\?null|\?\?"")?'
-        )
-        source, count = field_pattern.subn(
-            lambda match, field=field: (
-                match.group('target') + '(globalThis.__cursorTrTranslateValue?.('
-                + match.group('obj') + '.' + field + ')||' + match.group('obj') + '.' + field + ')'
-                + (match.group('tail') or '')
-            ),
-            source,
-        )
-        changes += count
+    source, count = _subn_anchored(
+        source,
+        '.textContent=',
+        _TEXTCONTENT_PATTERN,
+        lambda match: (
+            match.group('target') + '(globalThis.__cursorTrTranslateValue?.('
+            + match.group('obj') + '.' + match.group('field') + ')||'
+            + match.group('obj') + '.' + match.group('field') + ')'
+            + (match.group('tail') or '')
+        ),
+        field_suffixes=_TEXTCONTENT_SUFFIXES,
+    )
+    changes += count
 
     return source, changes
 

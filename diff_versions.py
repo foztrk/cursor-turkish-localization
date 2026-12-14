@@ -6,12 +6,15 @@ Kullanim:
     python -X utf8 diff_versions.py --old orijinal-3.31.11 --new orijinal-3.31.15
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import glob
+import hashlib
 import io
 import json
 import os
 import re
 import sys
+import threading
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -31,13 +34,15 @@ PROPS = (
     'text', 'ariaLabel', 'description',
 )
 
+_CHAR_PAT = r'(?:[^"\'`\\\n\r$]|\\u[0-9a-fA-F]{4}|\\x[0-9a-fA-F]{2}|\\["\'\\])'
+
 PROP_RE = re.compile(
     r'(?:(?:"aria-label")|\b(?:' + '|'.join(PROPS) +
-    r')):(["\'`])((?:\\u[0-9a-fA-F]{4}|\\x[0-9a-fA-F]{2}|\\["\'\\]|[^"\'`\\\n\r$]){2,200})\1'
+    r')):(["\'`])(' + _CHAR_PAT + r'{2,200})\1'
 )
 
 ASSIGN_RE = re.compile(
-    r'(?<![=!<>])([=,?:])(["\'`])((?:\\u[0-9a-fA-F]{4}|\\x[0-9a-fA-F]{2}|\\["\'\\]|[^"\'`\\\n\r$]){4,220})\2'
+    r'(?<![=!<>])([=,?:])(["\'`])(' + _CHAR_PAT + r'{4,220})\2'
 )
 
 ASSIGN_SKIP_BEFORE_RE = re.compile(
@@ -75,9 +80,23 @@ def _semver_key(name):
     return tuple(parts)
 
 
+_UESC_U_RE = re.compile(r'\\u([0-9a-fA-F]{4})')
+_UESC_X_RE = re.compile(r'\\x([0-9a-fA-F]{2})')
+_LOWER2_RE = re.compile(r'[a-z]{2}')
+_CAMEL_SYM_RE = re.compile(r'[a-z][A-Z]|[0-9_./-]')
+_PH_STRIP_RE = re.compile(r'\{\d+\}')
+
+_KNOWN_SETS_CACHE = None
+_UNIFIED_DICT_CACHE = None
+
+
 def _decode_uesc(s):
-    s = re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), s)
-    s = re.sub(r'\\x([0-9a-fA-F]{2})', lambda m: chr(int(m.group(1), 16)), s)
+    if '\\' not in s:
+        return s
+    if '\\u' in s:
+        s = _UESC_U_RE.sub(lambda m: chr(int(m.group(1), 16)), s)
+    if '\\x' in s:
+        s = _UESC_X_RE.sub(lambda m: chr(int(m.group(1), 16)), s)
     return s.replace('\\"', '"').replace("\\'", "'").replace('\\`', '`')
 
 
@@ -85,30 +104,47 @@ def _is_clean_ui_text(val, multiword_required=False):
     if not val or '\n' in val or '\r' in val or '\\' in val:
         return False
     s = val.strip()
-    if len(s) < 2 or len(s) > 200:
+    n = len(s)
+    if n < 2 or n > 200:
         return False
-    if TR_CHARS_RE.search(s) or BAD_CODE_RE.search(s):
+    ch0 = s[0]
+    if not (ch0.isupper() or ch0 in ('—', '⏳', '✓')):
         return False
-    if not (s[0].isupper() or s[0] in ('—', '⏳', '✓')):
-        return False
-    if not re.search(r'[a-z]{2}', s):
-        return False
-    # Tek kelimelik veya kesik ek/parca korumalari
-    words = s.split()
-    if multiword_required and len(words) < 2 and not s.endswith(('…', '...')):
-        return False
-    if len(words) == 1 and re.search(r'[a-z][A-Z]|[0-9_./-]', s):
+    if multiword_required and ' ' not in s and not s.endswith(('…', '...')):
         return False
     # Sondaki tek acilmis alinti / kesik ifade ("Add \", "Remove content above \")
     if s.endswith(('\\', ' under', ' above')):
+        return False
+    if TR_CHARS_RE.search(s) or BAD_CODE_RE.search(s):
+        return False
+    if not _LOWER2_RE.search(s):
+        return False
+    # Tek kelimelik veya kesik ek/parca korumalari
+    words = s.split()
+    if len(words) == 1 and _CAMEL_SYM_RE.search(s):
         return False
     if len(words) >= 2 and not EN_UI_HINT_RE.search(s):
         return False
     return True
 
 
+def _get_unified_en_tr_dict():
+    global _UNIFIED_DICT_CACHE
+    if _UNIFIED_DICT_CACHE is None:
+        if BASE not in sys.path:
+            sys.path.insert(0, BASE)
+        import patch_molten
+        _UNIFIED_DICT_CACHE = patch_molten._load_unified_en_tr_dict()
+    return _UNIFIED_DICT_CACHE
+
+
 def _load_known_sets():
-    sys.path.insert(0, BASE)
+    global _KNOWN_SETS_CACHE
+    if _KNOWN_SETS_CACHE is not None:
+        return _KNOWN_SETS_CACHE
+
+    if BASE not in sys.path:
+        sys.path.insert(0, BASE)
     known_nls = set()
     known_ui = set()
     known_tpl = set()
@@ -136,10 +172,11 @@ def _load_known_sets():
             pass
 
     try:
-        import patch_molten
-        unified = patch_molten._load_unified_en_tr_dict()
+        unified = _get_unified_en_tr_dict()
         known_ui.update(unified.keys())
-        known_ui.update(_decode_uesc(k) for k in unified.keys())
+        for k in unified.keys():
+            if '\\' in k:
+                known_ui.add(_decode_uesc(k))
     except Exception:
         pass
 
@@ -147,71 +184,172 @@ def _load_known_sets():
     def _expand(s_set):
         extra = set()
         for k in s_set:
-            dk = _decode_uesc(k)
-            extra.add(dk)
-            extra.add(dk.replace('…', '...'))
-            extra.add(dk.replace('...', '…'))
-            extra.add(dk.replace('’', "'"))
+            if '\\' in k or '…' in k or '...' in k or '’' in k:
+                dk = _decode_uesc(k)
+                extra.add(dk)
+                if '…' in dk:
+                    extra.add(dk.replace('…', '...'))
+                if '...' in dk:
+                    extra.add(dk.replace('...', '…'))
+                if '’' in dk:
+                    extra.add(dk.replace('’', "'"))
         return s_set | extra
 
-    return _expand(known_nls), _expand(known_ui), _expand(known_tpl), _expand(known_raw)
+    _KNOWN_SETS_CACHE = (
+        _expand(known_nls),
+        _expand(known_ui),
+        _expand(known_tpl),
+        _expand(known_raw),
+    )
+    return _KNOWN_SETS_CACHE
 
 
-def _extract_js_features(folder):
-    sys.path.insert(0, BASE)
+_PROP_KEY_END_RE = re.compile(r'(?:"aria-label"|\b(?:' + '|'.join(PROPS) + r'))$')
+_PROP_VAL_RE = re.compile(r'(["\'`])(' + _CHAR_PAT + r'{2,200})\1')
+_PROP_END_CHARS = frozenset('lerpgnt"')
+
+
+def _extract_js_features(folder, scan_cache=None, cache_lock=None):
+    if BASE not in sys.path:
+        sys.path.insert(0, BASE)
     import patch_molten
 
-    props = set()
-    assigns = set()
-    tpls = set()
-
+    targets = []
     for fn in JS_TARGETS:
         fp = os.path.join(folder, fn)
-        if not os.path.exists(fp):
-            continue
-        _scan_js_file(fp, props, assigns, tpls, patch_molten)
+        if os.path.exists(fp):
+            targets.append(fp)
 
     molten_assets_dir = os.path.join(folder, 'molten', 'dist', 'renderer', 'assets')
     if os.path.isdir(molten_assets_dir):
         for fname in sorted(os.listdir(molten_assets_dir)):
             if patch_molten._should_skip_molten_asset(fname):
                 continue
-            _scan_js_file(os.path.join(molten_assets_dir, fname), props, assigns, tpls, patch_molten)
+            targets.append(os.path.join(molten_assets_dir, fname))
+
+    props = set()
+    assigns = set()
+    tpls = set()
+    if not targets:
+        return props, assigns, tpls
+
+    workers = min(8, max(1, os.cpu_count() or 4), len(targets))
+    if workers <= 1:
+        for fp in targets:
+            p, a, t = _scan_js_file_isolated(fp, patch_molten, scan_cache, cache_lock)
+            props.update(p)
+            assigns.update(a)
+            tpls.update(t)
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for p, a, t in pool.map(
+                lambda fp: _scan_js_file_isolated(fp, patch_molten, scan_cache, cache_lock),
+                targets,
+            ):
+                props.update(p)
+                assigns.update(a)
+                tpls.update(t)
 
     return props, assigns, tpls
 
 
-def _scan_js_file(fp, props, assigns, tpls, patch_molten):
-    text = io.open(fp, encoding='utf-8', errors='ignore').read()
+def _scan_js_file_isolated(fp, patch_molten, scan_cache=None, cache_lock=None):
+    with open(fp, 'rb') as f:
+        raw_bytes = f.read()
 
-    for m in PROP_RE.finditer(text):
-        val = _decode_uesc(m.group(2))
-        if _is_clean_ui_text(val, multiword_required=False):
-            props.add(val)
+    digest = None
+    if scan_cache is not None:
+        digest = hashlib.blake2b(raw_bytes, digest_size=16).digest()
+        if cache_lock is not None:
+            with cache_lock:
+                cached = scan_cache.get(digest)
+        else:
+            cached = scan_cache.get(digest)
+        if cached is not None:
+            return cached
+
+    text = raw_bytes.decode('utf-8', errors='ignore')
+    p = set()
+    a = set()
+    t = set()
+
+    decode = _decode_uesc
+    is_clean = _is_clean_ui_text
+    prop_key_end = _PROP_KEY_END_RE
+    prop_val_re = _PROP_VAL_RE
+    end_chars = _PROP_END_CHARS
+    assign_skip_before = ASSIGN_SKIP_BEFORE_RE
+    assign_skip_after = ASSIGN_SKIP_AFTER_RE
+    tpl_re = patch_molten._TPL_LITERAL_RE
+    tpl_comp_before = patch_molten._TPL_COMP_BEFORE_RE
+    norm_tpl = patch_molten.normalize_template_literal
+    bad_code = BAD_CODE_RE
+    ph_strip = _PH_STRIP_RE
+    tlen = len(text)
+
+    for q in (':"', ":'", ':`'):
+        pos = 0
+        while True:
+            idx = text.find(q, pos)
+            if idx == -1:
+                break
+            if idx > 0 and text[idx - 1] in end_chars:
+                if prop_key_end.search(text[max(0, idx - 25):idx]):
+                    m = prop_val_re.match(text, idx + 1)
+                    if m:
+                        raw = m.group(2)
+                        ch0 = raw[0]
+                        if not ('a' <= ch0 <= 'z' or '0' <= ch0 <= '9'):
+                            val = decode(raw)
+                            if is_clean(val, multiword_required=False):
+                                p.add(val)
+                        pos = m.end()
+                        continue
+            pos = idx + 2
 
     for m in ASSIGN_RE.finditer(text):
-        before = text[max(0, m.start() - 48):m.start()]
-        if ASSIGN_SKIP_BEFORE_RE.search(before):
+        ch0 = text[m.start(3)]
+        if 'a' <= ch0 <= 'z' or '0' <= ch0 <= '9':
             continue
-        after = text[m.end():min(len(text), m.end() + 8)]
-        if ASSIGN_SKIP_AFTER_RE.match(after):
+        val = decode(m.group(3))
+        if not is_clean(val, multiword_required=True):
             continue
-        val = _decode_uesc(m.group(3))
-        if _is_clean_ui_text(val, multiword_required=True):
-            assigns.add(val)
+        ms = m.start()
+        if assign_skip_before.search(text[max(0, ms - 48):ms]):
+            continue
+        me = m.end()
+        if assign_skip_after.match(text[me:min(tlen, me + 8)]):
+            continue
+        a.add(val)
 
-    for m in patch_molten._TPL_LITERAL_RE.finditer(text):
-        before = text[max(0, m.start() - 32):m.start()]
-        if patch_molten._TPL_COMP_BEFORE_RE.search(before):
-            continue
+    for m in tpl_re.finditer(text):
         raw = m.group(1)
         if '${' not in raw:
             continue
-        norm, _ = patch_molten.normalize_template_literal(raw)
+        ms = m.start()
+        if tpl_comp_before.search(text[max(0, ms - 32):ms]):
+            continue
+        norm, _ = norm_tpl(raw)
         if norm:
-            static_part = re.sub(r'\{\d+\}', 'X', norm)
-            if _is_clean_ui_text(static_part, multiword_required=False) and not BAD_CODE_RE.search(norm):
-                tpls.add(norm)
+            static_part = ph_strip.sub('X', norm)
+            if is_clean(static_part, multiword_required=False) and not bad_code.search(norm):
+                t.add(norm)
+
+    res = (p, a, t)
+    if scan_cache is not None and digest is not None:
+        if cache_lock is not None:
+            with cache_lock:
+                scan_cache[digest] = res
+        else:
+            scan_cache[digest] = res
+    return res
+
+
+def _scan_js_file(fp, props, assigns, tpls, patch_molten):
+    p, a, t = _scan_js_file_isolated(fp, patch_molten)
+    props.update(p)
+    assigns.update(a)
+    tpls.update(t)
 
 
 def _load_json_dict(path):
@@ -300,8 +438,10 @@ def run_diff(old_dir=None, new_dir=None):
         if x not in known_nls and x not in known_raw and not TR_CHARS_RE.search(x)
     )
 
-    old_props, old_assigns, old_tpls = _extract_js_features(old_d)
-    new_props, new_assigns, new_tpls = _extract_js_features(new_d)
+    scan_cache = {}
+    cache_lock = threading.Lock()
+    old_props, old_assigns, old_tpls = _extract_js_features(old_d, scan_cache, cache_lock)
+    new_props, new_assigns, new_tpls = _extract_js_features(new_d, scan_cache, cache_lock)
 
     diff_props = sorted(
         x for x in (new_props - old_props)

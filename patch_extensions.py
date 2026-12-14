@@ -54,6 +54,14 @@ REPS = [
     ('displayInfo:{title:"Proxy unreachable"', 'displayInfo:{title:"Proxy erişilemiyor"'),
     ('displayInfo:{title:"Proxy requires authentication"', 'displayInfo:{title:"Proxy kimlik doğrulaması gerektiriyor"'),
     ('displayInfo:{title:"Proxy blocked the connection"', 'displayInfo:{title:"Proxy bağlantıyı engelledi"'),
+    ('"Agent requests can\'t get through your proxy. Reload the window to fix this."',
+     '"Ajan istekleri proxy sunucunuzdan geçemiyor. Düzeltmek için pencereyi yeniden yükleyin."'),
+    ('"Please check your proxy settings and try again."',
+     '"Lütfen proxy ayarlarınızı kontrol edip tekrar deneyin."'),
+    ('"The web search was not sent: this model\'s web search takes no domain filter."',
+     '"Web araması gönderilemedi: bu modelin web araması alan adı filtresi kabul etmez."'),
+    ('"Too many redirects while fetching URL."',
+     '"URL getirilirken çok fazla yönlendirme oluştu."'),
 
     # Agent Store dizin dogrulama mesajlari (cursor-agent-exec)
     ('message:"A configured Agent Store directory is not supported on Windows."',

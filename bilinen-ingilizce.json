@@ -906,5 +906,13 @@
   "Turn ended before its stream failed; completing without its final checkpoint",
   "Turn settled at turnEnded; ending the stream",
   "Unapplied stash stored in the agent repository stash list",
-  "Unexpected FTUX connect phase"
+  "Unexpected FTUX connect phase",
+  "LLM Gateway credential refresh minted nothing",
+  "Took a message the daemon holds no turn for as having no file to revert",
+  "LLM Gateway credential refresh answer not sent: the attempt ended",
+  "Agent host held turn release failed",
+  "Private inference team enablement read threw",
+  "RunInference attempt ended before its run_ready",
+  "RunInference request log write failed; dropped",
+  "Unanchored legacy linear root recovery scan exceeded timing threshold"
 ]
