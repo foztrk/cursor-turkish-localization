@@ -334,6 +334,7 @@ REPS = [
     ('"Add a workspace to Cursor to see popular skills, MCPs, subagents, and commands here."', '"Burada popüler becerileri, MCP\'leri, alt ajanları ve komutları görmek için Cursor\'a bir çalışma alanı ekleyin."'),
     ('"No server-level description was provided for this MCP server."', '"Bu MCP sunucusu için sunucu düzeyinde bir açıklama sağlanmadı."'),
     ('systemDefault:"System Default"', 'systemDefault:"Sistem Varsayılanı"'),
+    ('="Agent Couldn\'t Start"', '="Ajan Başlatılamadı"'),
 
 ]
 
@@ -427,6 +428,8 @@ REGEX_REPS = [
     (re.compile(r'unlabeled:([a-zA-Z0-9_$]+)=>`Microphone \$\{\1\}`'),
      r'unlabeled:\1=>`Mikrofon ${\1}`'),
     (re.compile(r'([a-zA-Z0-9_$]+)="Coordinator effort"'), r'\1="Composer Düşünme Düzeyi"'),
+    (re.compile(r'([a-zA-Z0-9_$]+)\("Chat is being migrated","This chat is currently being migrated into the local agent service\. Wait a moment and try sending your message again\."\)'),
+     r'\1("Sohbet taşınıyor","Bu sohbet şu anda yerel ajan hizmetine taşınıyor. Kısa bir süre bekleyip mesajınızı tekrar göndermeyi deneyin.")'),
 ]
 
 

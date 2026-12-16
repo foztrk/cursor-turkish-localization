@@ -455,20 +455,19 @@ MOLTEN_REPLACEMENTS = [
     ('forDuration:e=>`${e} boyunca`', 'forDuration:e=>`· ${e}`'),
     ('forDuration:e=>`for ${e}`', 'forDuration:e=>`· ${e}`'),
 
-    # === Otomasyonlar & Özelleştir Fallback Nesneleri (AutomationRunSummaryDialog / view-z0Iyaxw0 / startup-packages) ===
-    ('getStartedBanner:{title:`Ship better code, faster`,cta:`Başlayın`,dismiss:`Dismiss`',
-     'getStartedBanner:{title:`Daha iyi kodu daha hızlı teslim edin`,cta:`Başlayın`,dismiss:`Kapat`'),
-    ('emptyDescription:`Run agents on a schedule or automatically in response to events. Billed at plan rates.`,nameColumn:`Automations`,createButton:`Yeni Otomasyon`,noResults:`No Results Found`,loadingAutomations:`Otomasyonlar Yükleniyor`,model:`Model`,createdBy:`Created By`,status:`Status`,tools:`Tools`,active:`Active`,inactive:`Inactive`,untitled:`Untitled`,editDetails:`Ayrıntıları Düzenle`,duplicate:`Duplicate`',
+    # === Otomasyonlar & Özelleştir Fallback Nesneleri (AutomationRunSummaryDialog / view-xGt-s7ZX / startup-packages) ===
+    ('getStartedBanner:{eyebrow:`Managed Agents`,title:`Codebase protection, built in`,description:e=>`Agents that watch every pull request and catch problems before they merge. ${e} maintains them, and you see every run and decision.`,cta:`Get started`,dismiss:`Dismiss and show all agents`}',
+     'getStartedBanner:{eyebrow:`Yönetilen Ajanlar`,title:`Yerleşik kod tabanı koruması`,description:e=>`Her pull request\'i izleyen ve birleştirilmeden önce sorunları yakalayan ajanlar. Bunları ${e} yönetir; siz de her çalıştırmayı ve kararı görürsünüz.`,cta:`Başlayın`,dismiss:`Kapat ve tüm ajanları göster`}'),
+    ('emptyDescription:`Run agents on a schedule or automatically in response to events. Billed at plan rates.`,nameColumn:`Automations`,createButton:`New Automation`,noResults:`No Results Found`,loadingAutomations:`Loading automations`,model:`Model`,createdBy:`Created By`,status:`Status`,tools:`Tools`,active:`Active`,inactive:`Inactive`,untitled:`Untitled`,editDetails:`Edit Details`,duplicate:`Duplicate`',
      'emptyDescription:`Ajanları belirli bir takvime göre veya olaylara yanıt olarak otomatik çalıştırın. Plan tarifesinden faturalandırılır.`,nameColumn:`Otomasyonlar`,createButton:`Yeni Otomasyon`,noResults:`Sonuç Bulunamadı`,loadingAutomations:`Otomasyonlar Yükleniyor`,model:`Model`,createdBy:`Oluşturan`,status:`Durum`,tools:`Araçlar`,active:`Etkin`,inactive:`Devre Dışı`,untitled:`Adsız`,editDetails:`Ayrıntıları Düzenle`,duplicate:`Çoğalt`'),
     ('searchEverything:`Search Plugins, Skills, MCPs...`',
      'searchEverything:`Eklenti, Beceri ve MCP\'lerde ara...`'),
     ('searchTargetUser:`User`,searchTargetTeam:`Team`,searchTargetWorkspace:`Workspace`',
      'searchTargetUser:`Kullanıcı`,searchTargetTeam:`Ekip`,searchTargetWorkspace:`Çalışma Alanı`'),
-    ('manage:`Manage`,browseMarketplace:`Marketplace\'e Göz At`',
+    ('manage:`Manage`,browseMarketplace:`Browse Marketplace`',
      'manage:`Yönet`,browseMarketplace:`Pazar Yerine Göz At`'),
     ('customize:`Customize`,marketplace:`Marketplace`',
      'customize:`Özelleştir`,marketplace:`Pazar Yeri`'),
-    ('discover:`Discover`', 'discover:`Keşfet`'),
     ('filterAll:`All`,filterCursorMarketplace:`Cursor Pazarı`,filterTeam:`Team`,filterPersonal:`Personal`',
      'filterAll:`Tümü`,filterCursorMarketplace:`Cursor Pazarı`,filterTeam:`Ekip`,filterPersonal:`Kişisel`'),
     ('removeMarketplaceDescription:`This marketplace will be removed from your account. The source repository won\'t be affected.`',
@@ -493,6 +492,10 @@ MOLTEN_REPLACEMENTS = [
      "customInstructionReviewerCaption:`Bir depo için tehdit modelleme yönergeleri eklemek amacıyla .grok/SECURITY_REVIEW.md dosyasını depoya işleyin.`"),
     ("customInstructionScannerCaption:`To add threat modeling instructions for a repository, check in a .grok/VULNERABILITY_SCAN.md file.`",
      "customInstructionScannerCaption:`Bir depo için tehdit modelleme yönergeleri eklemek amacıyla .grok/VULNERABILITY_SCAN.md dosyasını depoya işleyin.`"),
+
+    # === WSL Bağlantı İletişim Kutusu Fallback (wsl-connect-dialog) ===
+    ('id:`wsl-distros.recent`,message:`Recent`',
+     'id:`wsl-distros.recent`,message:`Son Kullanılanlar`'),
 ]
 
 

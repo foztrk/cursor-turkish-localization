@@ -116,6 +116,8 @@
   "Agent exec temporary-unavailable simulation is only available in development builds.": "Ajan çalıştırma geçici kullanılamama simülasyonu yalnızca geliştirme derlemelerinde kullanılabilir.",
   "Agent history": "Ajan Geçmişi",
   "Agent host unavailable": "Ajan sunucusu kullanılamıyor",
+  "Agent host unavailable. Local agents can't run right now.": "Ajan ana makinesi kullanılamıyor. Yerel ajanlar şu anda çalışamıyor.",
+  "Agent Couldn't Start": "Ajan Başlatılamadı",
   "Agent is unavailable while Legacy Privacy Mode is enabled": "Eski Gizlilik Modu etkinken Ajan kullanılamaz",
   "Agent name": "Ajan adı",
   "Agent recent runs": "Son ajan çalıştırmaları",
@@ -4439,7 +4441,7 @@
   "Restart Now": "Şimdi Yeniden Başlat",
   "Restart required": "Yeniden başlatma gerekli",
   "Chat is being migrated": "Sohbet taşınıyor",
-  "This chat is currently being migrated into the local agent service. Wait a moment and try sending your message again.": "Bu sohbet şu anda yerel ajan hizmetine taşınıyor. Biraz bekleyip mesajınızı tekrar göndermeyi deneyin.",
+  "This chat is currently being migrated into the local agent service. Wait a moment and try sending your message again.": "Bu sohbet şu anda yerel ajan hizmetine taşınıyor. Kısa bir süre bekleyip mesajınızı tekrar göndermeyi deneyin.",
   "This version could not be sent to the local agent service.": "Bu sürüm yerel ajan hizmetine gönderilemedi.",
   "Waiting for this chat to finish migrating…": "Bu sohbetin taşınmasının bitmesi bekleniyor…",
   "Continue from the last saved message": "Son kaydedilen mesajdan devam et",
@@ -4688,5 +4690,6 @@
   "You only have read access": "Yalnızca okuma erişiminiz var",
   "Your admin turned off MCP servers for your team.": "Yöneticiniz ekibiniz için MCP sunucularını kapattı.",
   "Your admin turned off custom MCP servers for your team.": "Yöneticiniz ekibiniz için özel MCP sunucularını kapattı.",
-  "Manage Origin Settings": "Origin Ayarlarını Yönet"
+  "Manage Origin Settings": "Origin Ayarlarını Yönet",
+  "If this keeps happening, report the issue.": "Bu sorun devam ederse lütfen bildirin."
 }

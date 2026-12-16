@@ -194,7 +194,7 @@ def main():
     if not errors:
         ok("Canli workbench.glass.main.js tum regresyon ve ceviri kontrollerinden gecti")
 
-    print("\n=== 4. MOLTEN (3.34.8), MAIN.JS VE WINDOWSHIDE DOGRULAMASI ===")
+    print("\n=== 4. MOLTEN, MAIN.JS VE WINDOWSHIDE DOGRULAMASI ===")
     mainjs = io.open(live_files["main.js"], encoding="utf-8").read()
     if (
         'label:"Ayarlar"' not in mainjs
