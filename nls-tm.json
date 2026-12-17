@@ -2869,5 +2869,17 @@
   "Whether to enable this provider.": "Bu sağlayıcının etkinleştirilip etkinleştirilmeyeceği.",
   "This clone link couldn't be shown safely, so nothing was cloned.": "Bu klonlama bağlantısı güvenli şekilde gösterilemediği için hiçbir şey klonlanmadı.",
   "Orbit Agents Window": "Orbit Ajanlar Penceresi",
-  "Cursor Orbit only: whether the Agents Window may open Molten (set via device management). Molten opens only for accounts the deployment also turns it on for. When unset or false, the Agents Window is the built-in one.": "Yalnızca Cursor Orbit: Ajanlar Penceresinin Molten'ı açıp açamayacağı (cihaz yönetimi ile ayarlanır). Molten yalnızca dağıtımın da etkinleştirdiği hesaplar için açılır. Ayarlanmadığında veya false olduğunda yerleşik Ajanlar Penceresi kullanılır."
+  "Cursor Orbit only: whether the Agents Window may open Molten (set via device management). Molten opens only for accounts the deployment also turns it on for. When unset or false, the Agents Window is the built-in one.": "Yalnızca Cursor Orbit: Ajanlar Penceresinin Molten'ı açıp açamayacağı (cihaz yönetimi ile ayarlanır). Molten yalnızca dağıtımın da etkinleştirdiği hesaplar için açılır. Ayarlanmadığında veya false olduğunda yerleşik Ajanlar Penceresi kullanılır.",
+  "Ignoring '{0}': it works only in development builds.": "'{0}' yoksayılıyor: yalnızca geliştirme derlemelerinde çalışır.",
+  "Another copy of {0} is installed": "{0} uygulamasının başka bir kopyası yüklü",
+  "You opened the copy at \"{0}\". The copy at \"{1}\" is the same version or newer and uses the same settings and data. Switch to it? It can then offer to move this copy to the Trash.": "\"{0}\" konumundaki kopyayı açtınız. \"{1}\" konumundaki kopya aynı veya daha yeni bir sürüm ve aynı ayarlar ile verileri kullanıyor. Ona geçilsin mi? Ardından bu kopyayı Çöp Kutusuna taşımayı önerebilir.",
+  "After you switch, opening this copy will switch automatically.": "Geçiş yaptıktan sonra bu kopyayı açmak otomatik olarak geçiş yapacaktır.",
+  "&&Switch": "&&Geç",
+  "&&Keep Using This Copy": "&&Bu Kopyayı Kullanmaya Devam Et",
+  "The terminal process failed to launch: {0}.": "Terminal işlemi başlatılamadı: {0}.",
+  "&&Move to Trash": "&&Çöp Kutusuna Taşı",
+  "Compare Selected": "Seçilenleri Karşılaştır",
+  "Dismiss": "Kapat",
+  "An error occurred opening a link in your default browser.": "Varsayılan tarayıcınızda bir bağlantı açılırken hata oluştu.",
+  "Whether to use the experimental conpty.dll (v1.25.260303002) shipped with VS Code, instead of the one bundled with Windows. Ignored on Windows build < 18309: those builds always use the bundled DLL, regardless of this setting and the `cursor_conpty_dll_enabled` feature flag. On Windows 18309+, the default follows that flag (currently false); an explicit user value always wins.": "Windows ile birlikte gelen yerine VS Code ile dağıtılan deneysel conpty.dll (v1.25.260303002) dosyasının kullanılıp kullanılmayacağı. Windows derleme < 18309 üzerinde yoksayılır: bu derlemeler, bu ayardan ve `cursor_conpty_dll_enabled` özellik bayrağından bağımsız olarak her zaman yerleşik DLL'yi kullanır. Windows 18309+ üzerinde varsayılan değer bu bayrağı izler (şu anda false); açık bir kullanıcı değeri her zaman önceliklidir."
 }

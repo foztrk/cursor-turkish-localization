@@ -113,7 +113,13 @@
     "table.expandTable": "Tabloyu genişlet",
     "table.expandTitled": "{title} tablosunu genişlet",
     "table.collapseTable": "Tabloyu daralt",
-    "table.collapseTitled": "{title} tablosunu daralt"
+    "table.collapseTitled": "{title} tablosunu daralt",
+    "map.label": "Harita",
+    "map.zoomIn": "Yakınlaştır",
+    "map.zoomOut": "Uzaklaştır",
+    "map.done": "Bitti",
+    "map.unavailable": "Harita burada gösterilemiyor, bu yüzden yerler liste halinde sunuluyor.",
+    "map.noTiles": "Haritanın arka planı bu uygulamada kullanılamıyor; işaretçiler yine de yerlerin konumunu gösterir."
   },
   "plurals": {
     "refresh.someFailed": {

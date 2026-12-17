@@ -331,8 +331,9 @@ def _scan_js_file_isolated(fp, patch_molten, scan_cache=None, cache_lock=None):
             continue
         norm, _ = norm_tpl(raw)
         if norm:
-            static_part = ph_strip.sub('X', norm)
-            if is_clean(static_part, multiword_required=False) and not bad_code.search(norm):
+            static_clean = ph_strip.sub('X', norm)
+            static_part = ph_strip.sub('', norm)
+            if is_clean(static_clean, multiword_required=False) and not bad_code.search(static_part):
                 t.add(norm)
 
     res = (p, a, t)

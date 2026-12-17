@@ -14,6 +14,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 
 APP = r"C:\Program Files\cursor\resources\app"
@@ -27,6 +28,36 @@ def fail(errors, msg):
 
 def ok(msg):
     print(f"  [OK] {msg}")
+
+
+def _semver_key(name):
+    ver = name.replace("orijinal-", "", 1)
+    parts = []
+    for p in re.split(r"[.-]", ver):
+        parts.append((0, int(p)) if p.isdigit() else (1, p))
+    return tuple(parts)
+
+
+def _find_molten_de_fallback(molten_dist, rel_live_parts, legacy_name):
+    live_p = os.path.join(molten_dist, *rel_live_parts)
+    if os.path.exists(live_p):
+        return live_p
+    dirs = [d for d in glob.glob(os.path.join(BASE, "orijinal-*")) if os.path.isdir(d)]
+    dirs.sort(key=lambda d: _semver_key(os.path.basename(d)), reverse=True)
+    for d in dirs:
+        cand_live = os.path.join(d, "molten", "dist", *rel_live_parts)
+        if os.path.exists(cand_live):
+            return cand_live
+        cand_legacy = os.path.join(d, legacy_name)
+        if os.path.exists(cand_legacy):
+            return cand_legacy
+    return live_p
+
+
+def _read_cjs_message_keys(cjs_path):
+    script = "const m=require(process.argv[1]);console.log(JSON.stringify(Object.keys(m.messages||{})));"
+    out = subprocess.check_output(["node", "-e", script, cjs_path], text=True, encoding="utf-8")
+    return json.loads(out)
 
 
 def main():
@@ -236,9 +267,7 @@ def main():
 
     # 4a) renderer/i18n-locales/tr.json + placeholder/plural tutarliligi + document-*.js
     tr_i18n_p = os.path.join(molten_dist, "renderer", "i18n-locales", "tr.json")
-    de_i18n_p = os.path.join(molten_dist, "renderer", "i18n-locales", "de.json")
-    if not os.path.exists(de_i18n_p):
-        de_i18n_p = os.path.join(BASE, "orijinal-3.34.8", "molten-i18n-de.json")
+    de_i18n_p = _find_molten_de_fallback(molten_dist, ("renderer", "i18n-locales", "de.json"), "molten-i18n-de.json")
     if not os.path.exists(tr_i18n_p):
         fail(errors, f"Canli Molten i18n-locales/tr.json bulunamadi: {tr_i18n_p}")
     else:
@@ -248,8 +277,8 @@ def main():
             tr_i18n = None
             fail(errors, f"Canli Molten i18n-locales/tr.json bozuk JSON: {exc}")
         if isinstance(tr_i18n, dict):
-            if len(tr_i18n) < 14900:
-                fail(errors, f"Molten i18n tr.json anahtar sayisi yetersiz: {len(tr_i18n)} (< 14900)")
+            if len(tr_i18n) < 16800:
+                fail(errors, f"Molten i18n tr.json anahtar sayisi yetersiz: {len(tr_i18n)} (< 16800)")
             else:
                 ok(f"Molten i18n-locales/tr.json gecerli ({len(tr_i18n)} anahtar)")
 
@@ -301,7 +330,6 @@ def main():
                     fail(errors, f"Molten i18n tr.json icinde {ast_mismatches} yer tutucu/plural tutarsizligi var")
                 else:
                     _cov = sum(1 for k in de_i18n if k in tr_i18n)
-                    _cov = sum(1 for k in de_i18n if k in tr_i18n)
                     ok(f"Molten i18n tr.json kapsama: {_cov}/{len(de_i18n)} hash anahtari; yer tutucu/plural tutarsizligi: 0")
 
     doc_files = glob.glob(os.path.join(molten_dir, "document-*.js"))
@@ -320,9 +348,7 @@ def main():
 
     # 4b) renderer/kit-locales/tr.json + kit-locales-*.js
     tr_kit_p = os.path.join(molten_dist, "renderer", "kit-locales", "tr.json")
-    de_kit_p = os.path.join(molten_dist, "renderer", "kit-locales", "de.json")
-    if not os.path.exists(de_kit_p):
-        de_kit_p = os.path.join(BASE, "orijinal-3.34.8", "molten-kit-de.json")
+    de_kit_p = _find_molten_de_fallback(molten_dist, ("renderer", "kit-locales", "de.json"), "molten-kit-de.json")
     if not os.path.exists(tr_kit_p):
         fail(errors, f"Canli Molten kit-locales/tr.json bulunamadi: {tr_kit_p}")
     else:
@@ -334,16 +360,23 @@ def main():
         if isinstance(tr_kit, dict):
             msgs_k = tr_kit.get("messages", {})
             plur_k = tr_kit.get("plurals", {})
-            if tr_kit.get("locale") != "tr" or len(msgs_k) != 113 or len(plur_k) != 14:
+            de_kit = json.load(io.open(de_kit_p, encoding="utf-8")) if os.path.exists(de_kit_p) else None
+            exp_msgs = len(de_kit.get("messages", {})) if isinstance(de_kit, dict) else 119
+            exp_plurs = len(de_kit.get("plurals", {})) if isinstance(de_kit, dict) else 14
+            if (
+                tr_kit.get("locale") != "tr"
+                or len(msgs_k) < 119
+                or len(msgs_k) < exp_msgs
+                or len(plur_k) < exp_plurs
+            ):
                 fail(
                     errors,
-                    f"Molten kit-locales/tr.json gecersiz (locale={tr_kit.get('locale')!r}, messages={len(msgs_k)}, plurals={len(plur_k)})",
+                    f"Molten kit-locales/tr.json gecersiz (locale={tr_kit.get('locale')!r}, messages={len(msgs_k)}/{exp_msgs}, plurals={len(plur_k)}/{exp_plurs})",
                 )
             else:
                 kit_ph_re = re.compile(r"\{[a-zA-Z0-9_]+\}")
                 kit_mm = 0
-                if os.path.exists(de_kit_p):
-                    de_kit = json.load(io.open(de_kit_p, encoding="utf-8"))
+                if isinstance(de_kit, dict):
                     for k, dv in de_kit.get("messages", {}).items():
                         tv = msgs_k.get(k, "")
                         if not tv or sorted(kit_ph_re.findall(dv)) != sorted(kit_ph_re.findall(tv)):
@@ -360,7 +393,7 @@ def main():
                 if kit_mm > 0:
                     fail(errors, f"Molten kit-locales/tr.json icinde {kit_mm} yer tutucu/plural tutarsizligi var")
                 else:
-                    ok("Molten kit-locales/tr.json dogrulandi (113 messages + 14 plurals, 0 tutarsizlik)")
+                    ok(f"Molten kit-locales/tr.json dogrulandi ({len(msgs_k)}/{exp_msgs} messages + {len(plur_k)} plurals, 0 tutarsizlik)")
 
     kit_js_files = glob.glob(os.path.join(molten_dir, "kit-locales-*.js"))
     if not kit_js_files:
@@ -373,8 +406,9 @@ def main():
             else:
                 ok(f"Molten {os.path.basename(kp)} 'tr' kit-locales kaydi dogrulandi")
 
-    # 4c) electron-main/locales/tr.cjs + host.cjs
+    # 4c) electron-main/locales/tr.cjs + host.cjs + board-notices-*.js
     tr_main_p = os.path.join(molten_dist, "electron-main", "locales", "tr.cjs")
+    de_main_p = _find_molten_de_fallback(molten_dist, ("electron-main", "locales", "de.cjs"), "molten-main-de.cjs")
     host_p = os.path.join(molten_dist, "electron-main", "host.cjs")
     if not os.path.exists(tr_main_p):
         fail(errors, f"Canli Molten electron-main/locales/tr.cjs bulunamadi: {tr_main_p}")
@@ -383,7 +417,17 @@ def main():
         if "messages" not in tr_main_txt or len(tr_main_txt) < 100:
             fail(errors, "Canli Molten electron-main/locales/tr.cjs icerigi gecersiz")
         else:
-            ok("Molten electron-main/locales/tr.cjs dogrulandi")
+            try:
+                tr_cjs_keys = set(_read_cjs_message_keys(tr_main_p))
+                de_cjs_keys = set(_read_cjs_message_keys(de_main_p)) if os.path.exists(de_main_p) else set()
+                if len(tr_cjs_keys) < 161:
+                    fail(errors, f"Molten electron-main/locales/tr.cjs anahtar sayisi yetersiz: {len(tr_cjs_keys)} (< 161)")
+                elif de_cjs_keys and len(tr_cjs_keys) != len(de_cjs_keys):
+                    fail(errors, f"Molten electron-main/locales/tr.cjs ({len(tr_cjs_keys)}) != de.cjs ({len(de_cjs_keys)})")
+                else:
+                    ok(f"Molten electron-main/locales/tr.cjs dogrulandi ({len(tr_cjs_keys)} anahtar)")
+            except Exception as exc:
+                fail(errors, f"Molten electron-main/locales/tr.cjs anahtar sayimi basarisiz: {exc}")
 
     if not os.path.exists(host_p):
         fail(errors, f"Canli Molten electron-main/host.cjs bulunamadi: {host_p}")
@@ -393,6 +437,26 @@ def main():
             fail(errors, "Molten electron-main/host.cjs icinde 'tr' katalog kaydi eksik")
         else:
             ok("Molten electron-main/host.cjs 'tr' kaydi dogrulandi")
+
+    bn_files = glob.glob(os.path.join(molten_dir, "board-notices-*.js"))
+    if not bn_files:
+        fail(errors, "Molten board-notices-*.js bulunamadi")
+    else:
+        for bp in bn_files:
+            btxt = io.open(bp, encoding="utf-8", errors="ignore").read()
+            if "./tr-board-notices.js" not in btxt:
+                fail(errors, f"{os.path.basename(bp)} icinde 'tr' board-notices kaydi eksik")
+            else:
+                ok(f"Molten {os.path.basename(bp)} 'tr' board-notices kaydi dogrulandi")
+    tr_bn_p = os.path.join(molten_dir, "tr-board-notices.js")
+    if not os.path.exists(tr_bn_p):
+        fail(errors, f"Canli Molten assets/tr-board-notices.js bulunamadi: {tr_bn_p}")
+    else:
+        bn_txt = io.open(tr_bn_p, encoding="utf-8", errors="ignore").read()
+        if "export{" not in bn_txt or "Pano araçları" not in bn_txt:
+            fail(errors, "Canli Molten assets/tr-board-notices.js icerigi gecersiz")
+        else:
+            ok("Molten assets/tr-board-notices.js dogrulandi")
 
     # 4d) settings-view xe() regresyonu + 3.34.8 kritik JS kancalari
     sv_files = glob.glob(os.path.join(molten_dir, "settings-view-*.js"))

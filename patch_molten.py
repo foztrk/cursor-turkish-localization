@@ -462,8 +462,6 @@ MOLTEN_REPLACEMENTS = [
      'emptyDescription:`Ajanları belirli bir takvime göre veya olaylara yanıt olarak otomatik çalıştırın. Plan tarifesinden faturalandırılır.`,nameColumn:`Otomasyonlar`,createButton:`Yeni Otomasyon`,noResults:`Sonuç Bulunamadı`,loadingAutomations:`Otomasyonlar Yükleniyor`,model:`Model`,createdBy:`Oluşturan`,status:`Durum`,tools:`Araçlar`,active:`Etkin`,inactive:`Devre Dışı`,untitled:`Adsız`,editDetails:`Ayrıntıları Düzenle`,duplicate:`Çoğalt`'),
     ('searchEverything:`Search Plugins, Skills, MCPs...`',
      'searchEverything:`Eklenti, Beceri ve MCP\'lerde ara...`'),
-    ('searchTargetUser:`User`,searchTargetTeam:`Team`,searchTargetWorkspace:`Workspace`',
-     'searchTargetUser:`Kullanıcı`,searchTargetTeam:`Ekip`,searchTargetWorkspace:`Çalışma Alanı`'),
     ('manage:`Manage`,browseMarketplace:`Browse Marketplace`',
      'manage:`Yönet`,browseMarketplace:`Pazar Yerine Göz At`'),
     ('customize:`Customize`,marketplace:`Marketplace`',
@@ -496,6 +494,95 @@ MOLTEN_REPLACEMENTS = [
     # === WSL Bağlantı İletişim Kutusu Fallback (wsl-connect-dialog) ===
     ('id:`wsl-distros.recent`,message:`Recent`',
      'id:`wsl-distros.recent`,message:`Son Kullanılanlar`'),
+
+    # === Yönetilen Ajanlar Başlangıç Fallback (managed-agents-onboarding-copy) ===
+    ('steps:{general:{label:`General`,title:`Get Started`},bugbot:{label:`Bugbot`,title:`Bugbot`,prompt:`Catch real bugs in PRs before review.`},security:{label:e[`security-reviewer`],title:e[`security-reviewer`],prompt:`Catch risky security issues in every PR.`},[o]:{label:e[`vulnerability-scanner`],title:e[`vulnerability-scanner`],prompt:`Continuously find and fix vulnerabilities.`},"pr-routing":{label:`PR Routing & Approval`,title:`PR Routing & Approval`,prompt:`Route PRs to reviewers & approve low-risk changes.`},[a]:{label:i.title,title:i.title,prompt:`Investigate production alerts and find the root cause.`},"change-monitor":{label:r.title,title:r.title,prompt:r.description}}',
+     'steps:{general:{label:`Genel`,title:`Başlayın`},bugbot:{label:`Bugbot`,title:`Bugbot`,prompt:`İnceleme öncesinde PR\'lardaki gerçek hataları yakalayın.`},security:{label:e[`security-reviewer`],title:e[`security-reviewer`],prompt:`Her PR\'daki riskli güvenlik sorunlarını yakalayın.`},[o]:{label:e[`vulnerability-scanner`],title:e[`vulnerability-scanner`],prompt:`Güvenlik açıklarını sürekli olarak bulun ve düzeltin.`},"pr-routing":{label:`PR Yönlendirme ve Onay`,title:`PR Yönlendirme ve Onay`,prompt:`PR\'ları inceleyicilere yönlendirin ve düşük riskli değişiklikleri onaylayın.`},[a]:{label:i.title,title:i.title,prompt:`Üretim uyarılarını araştırın ve kök nedeni bulun.`},"change-monitor":{label:r.title,title:r.title,prompt:r.description}}'),
+    ('contactAdminToOnboard:`Contact your team admin to onboard agents.`',
+     'contactAdminToOnboard:`Ajanları eklemek için ekip yöneticinizle iletişime geçin.`'),
+    ('generalSubtitleIndividual:`Connect code access and Slack for your account.`',
+     'generalSubtitleIndividual:`Hesabınız için kod erişimini ve Slack\'i bağlayın.`'),
+    ('generalSubtitleTeam:e=>`Connect code access and Slack for Team ${e}.`',
+     'generalSubtitleTeam:e=>`${e} Ekibi için kod erişimini ve Slack\'i bağlayın.`'),
+    ('generalSubtitleYourTeam:`Connect code access and Slack for your team.`',
+     'generalSubtitleYourTeam:`Ekibiniz için kod erişimini ve Slack\'i bağlayın.`'),
+    ('onlyAdminCanOnboard:`Only a team admin can onboard agents.`',
+     'onlyAdminCanOnboard:`Ajanları yalnızca bir ekip yöneticisi ekleyebilir.`'),
+    ('checkingSourceControl:`Checking your source control connections...`',
+     'checkingSourceControl:`Kaynak denetimi bağlantılarınız denetleniyor...`'),
+    ('connectSourceControlToContinue:`Connect at least one source control provider to continue`',
+     'connectSourceControlToContinue:`Devam etmek için en az bir kaynak denetimi sağlayıcısı bağlayın`'),
+    ('enableUsageBasedBillingToContinue:`Enable usage-based billing to continue`',
+     'enableUsageBasedBillingToContinue:`Devam etmek için kullanım tabanlı faturalandırmayı etkinleştirin`'),
+    ('enableOnDemandToContinue:`Enable on-demand spending to continue`',
+     'enableOnDemandToContinue:`Devam etmek için isteğe bağlı harcamayı etkinleştirin`'),
+    ('repositoriesStillLoading:`Repositories are still loading`',
+     'repositoriesStillLoading:`Depolar hâlâ yükleniyor`'),
+    ('continue:`Continue`,finish:`Get Started`,saving:`Saving...`,stepPreview:e=>`${e} preview`',
+     'continue:`Devam Et`,finish:`Başlayın`,saving:`Kaydediliyor...`,stepPreview:e=>`${e} önizlemesi`'),
+    ('agentBylines:{bugbot:`Review every PR for hard logic bugs`,security:`Review every PR for risky security issues`,[o]:`Scan codebases at rest for vulnerabilities`,[a]:`Investigate production alerts and report the root cause`}',
+     'agentBylines:{bugbot:`Her PR\'ı zorlu mantık hatalarına karşı inceleyin`,security:`Her PR\'ı riskli güvenlik sorunlarına karşı inceleyin`,[o]:`Kod tabanlarını güvenlik açıklarına karşı tarayın`,[a]:`Üretim uyarılarını araştırın ve kök nedeni raporlayın`}'),
+    ('requestReviewers:{title:`Enable PR Routing and Requests for Review`,description:`Based on code ownership and commit history`}',
+     'requestReviewers:{title:`PR Yönlendirme ve İnceleme İsteklerini Etkinleştir`,description:`Kod sahipliğine ve commit geçmişine göre`}'),
+    ('approvePullRequests:{title:`Automatically Approve PRs`,description:`Approve low-risk PRs after configuration`}',
+     'approvePullRequests:{title:`PR\'ları Otomatik Onayla`,description:`Yapılandırma sonrasında düşük riskli PR\'ları onaylayın`}'),
+    ('readonlyContent:{bugbot:{title:`Bugbot`,description:`Catch and fix real bugs before they reach production`,features:[{title:`Real bug detection`,description:`Finds logic bugs, edge cases, and more on every PR`},{title:`Reviews tailored to your team`,description:`Supports team and repo rules for custom reviews`},{title:`Adjustable review effort`,description:`Configure effort levels to balance speed and depth`}]},security:{title:e[`security-reviewer`],description:`Catch risky security issues in every PR`,features:[{title:`Secure every PR before merge`,description:`Reviews PRs for vulnerabilities`},{title:`Security tailored to your team`,description:`Reviews based on custom security practices`}]},[o]:{title:e[`vulnerability-scanner`],description:`Continuously find and fix vulnerabilities`,features:[{title:`Regularly scan codebase for risk`,description:`Scans codebases at rest for vulnerabilities`},{title:`Security tailored to your team`,description:`Scan based on custom security practices`}]},"pr-routing":{title:`PR Routing & Approval`,description:`Route PRs to reviewers & approve low-risk changes`,features:[{title:`Automatic reviewer assignment`,description:`Routes PRs to the right reviewers`},{title:`Risk-based PR approval system`,description:`Approves PRs based on the risk level`},{title:`Customization support`,description:`Customize approval rules based on custom practices`}]}}',
+     'readonlyContent:{bugbot:{title:`Bugbot`,description:`Gerçek hataları üretime ulaşmadan önce yakalayın ve düzeltin`,features:[{title:`Gerçek hata algılama`,description:`Her PR\'da mantık hatalarını, uç durumları ve daha fazlasını bulur`},{title:`Ekibinize özel incelemeler`,description:`Özel incelemeler için ekip ve depo kurallarını destekler`},{title:`Ayarlanabilir inceleme düzeyi`,description:`Hız ve derinliği dengelemek için düzeyi yapılandırın`}]},security:{title:e[`security-reviewer`],description:`Her PR\'daki riskli güvenlik sorunlarını yakalayın`,features:[{title:`Birleştirmeden önce her PR\'ı güvenceye alın`,description:`PR\'ları güvenlik açıklarına karşı inceler`},{title:`Ekibinize özel güvenlik`,description:`Özel güvenlik uygulamalarına göre inceler`}]},[o]:{title:e[`vulnerability-scanner`],description:`Güvenlik açıklarını sürekli olarak bulun ve düzeltin`,features:[{title:`Kod tabanını risklere karşı düzenli tarayın`,description:`Kod tabanlarını güvenlik açıklarına karşı tarar`},{title:`Ekibinize özel güvenlik`,description:`Özel güvenlik uygulamalarına göre tarama yapar`}]},"pr-routing":{title:`PR Yönlendirme ve Onay`,description:`PR\'ları inceleyicilere yönlendirin ve düşük riskli değişiklikleri onaylayın`,features:[{title:`Otomatik inceleyici atama`,description:`PR\'ları doğru inceleyicilere yönlendirir`},{title:`Risk tabanlı PR onay sistemi`,description:`PR\'ları risk düzeyine göre onaylar`},{title:`Özelleştirme desteği`,description:`Onay kurallarını özel uygulamalara göre özelleştirin`}]}}'),
+    ('noRepositoriesEnabled:`No repositories enabled`',
+     'noRepositoriesEnabled:`Etkinleştirilmiş depo yok`'),
+    ('enabledForReposInOrganizations:({repositoryCount:e,organizationCount:t})=>`Enabled for ${`${e.toLocaleString()} ${e===1?`repo`:`repos`}`} in ${`${t.toLocaleString()} ${t===1?`organization`:`organizations`}`}`',
+     'enabledForReposInOrganizations:({repositoryCount:e,organizationCount:t})=>`${`${t.toLocaleString()} ${t===1?`kuruluş`:`kuruluş`}`} içindeki ${`${e.toLocaleString()} ${e===1?`depo`:`depo`}`} için etkin`'),
+    ('loadingRepositories:`Loading repositories...`,view:`View`,viewRepositoriesWithAgentEnabled:e=>`View repositories with ${e} enabled`,enableAgent:e=>`Enable ${e}`',
+     'loadingRepositories:`Depolar yükleniyor...`,view:`Görüntüle`,viewRepositoriesWithAgentEnabled:e=>`${e} etkin olan depoları görüntüle`,enableAgent:e=>`${e} Etkinleştir`'),
+    ('schedule:`Schedule`,scanFrequency:`Scan frequency`,scanDay:`Scan day`,scanTime:`Scan time`,slackChannelForReports:`Slack channel to send reports`,frequencyHourly:`Hourly`,frequencyDaily:`Daily`,frequencyWeekly:`Weekly`,weekdays:[`Sunday`,`Monday`,`Tuesday`,`Wednesday`,`Thursday`,`Friday`,`Saturday`]',
+     'schedule:`Zamanlama`,scanFrequency:`Tarama sıklığı`,scanDay:`Tarama günü`,scanTime:`Tarama saati`,slackChannelForReports:`Raporların gönderileceği Slack kanalı`,frequencyHourly:`Saatlik`,frequencyDaily:`Günlük`,frequencyWeekly:`Haftalık`,weekdays:[`Pazar`,`Pazartesi`,`Salı`,`Çarşamba`,`Perşembe`,`Cuma`,`Cumartesi`]'),
+    ('securityStepBlocks:{"agents-loading":`Checking your team\'s security agents...`,"agents-load-failed":`Couldn\'t load your team\'s agents. Reload to finish setup.`,"team-switch-loading":`Checking your team\'s Security Agents setting...`,"team-switch-load-failed":`Couldn\'t load your team\'s Security Agents setting. Reload to finish setup.`,"team-switch-off":`Security Agents are off for your team. A team admin must turn them on first.`}',
+     'securityStepBlocks:{"agents-loading":`Ekibinizin güvenlik ajanları denetleniyor...`,"agents-load-failed":`Ekibinizin ajanları yüklenemedi. Kurulumu tamamlamak için yeniden yükleyin.`,"team-switch-loading":`Ekibinizin Güvenlik Ajanları ayarı denetleniyor...`,"team-switch-load-failed":`Ekibinizin Güvenlik Ajanları ayarı yüklenemedi. Kurulumu tamamlamak için yeniden yükleyin.`,"team-switch-off":`Ekibiniz için Güvenlik Ajanları kapalı. Önce bir ekip yöneticisinin bunları açması gerekir.`}'),
+    ('teamAlreadyHasAgent:`Your team already has this agent.`,manageIt:`Manage it`,securityAgentsOff:`Security Agents are off for your team.`,turnThemOn:`Turn them on`,checkingConnection:`Checking connection...`,notConnected:`Not connected`',
+     'teamAlreadyHasAgent:`Ekibinizde bu ajan zaten var.`,manageIt:`Yönet`,securityAgentsOff:`Ekibiniz için Güvenlik Ajanları kapalı.`,turnThemOn:`Aç`,checkingConnection:`Bağlantı denetleniyor...`,notConnected:`Bağlı değil`'),
+    ('prRoutingGitlabUnsupported:`PR Routing & Approval works with GitHub and Origin repositories. It can\'t request reviewers or approve merge requests on GitLab yet. Turn off PR Routing to finish setup.`',
+     'prRoutingGitlabUnsupported:`PR Yönlendirme ve Onay, GitHub ve Origin depolarıyla çalışır. Henüz GitLab\'de inceleyici isteyemez veya birleştirme isteklerini onaylayamaz. Kurulumu tamamlamak için PR Yönlendirmeyi kapatın.`'),
+    ('noProviderRepositoriesFound:e=>`No ${C.format(e)} repositories found. Connect or manage source control on the General step.`',
+     'noProviderRepositoriesFound:e=>`${C.format(e)} deposu bulunamadı. Genel adımında kaynak denetimini bağlayın veya yönetin.`'),
+
+    # === Rollouts Fallback Nesnesi (cursor-ui-copy) ===
+    ('pageTitle:`Rollouts`,pageDescription:`Automatically monitor changes deployed to production.`,deployments:`Deployments`,services:`Services`,settings:`Settings`,bands:{needs:`Attention`,watching:`Monitoring`,awaiting:`Pending`,verified:`Verified`},scopes:{mine:`Mine`,all:`Team`},changeFilters:`Change filters`,loadingRollouts:`Loading rollouts`,loadingBand:e=>`Loading ${e}`,bandRegion:e=>`${e} rollouts`,couldNotLoadChanges:`Could not load changes.`,couldNotLoadBand:`Could not load these changes.`,staleNotice:`Could not load the latest changes.`,retry:`Retry`,noRollouts:`No rollouts`,statuses:{pending:`Pending`,deploying:`Deploying`,monitoring:`Monitoring`,verified:`Verified`,failed:`Deploy failed`,issue:`Issues found`,"issue-crit":`Critical issues found`},finishSetup:`Finish setup`,finishSetupTitle:`You turned on Rollouts, but it isn\'t watching your deploys yet.`,finishSetupBody:e=>`Finish setup in a couple of minutes and ${e} will start checking every rollout for problems.`,howToSendDeploymentEvents:`How to send deployment events`,elapsedSeconds:e=>`${e}s`,elapsedMinutes:e=>`${e}m`,yesterday:`Yesterday`,stampTitle:({created:e,updated:t})=>[e===null?null:`Created ${e}`,t===null?null:`Last update ${t}`].filter(e=>e!==null).join(` \\u00B7 `)',
+     'pageTitle:`Yayınlamalar`,pageDescription:`Üretime dağıtılan değişiklikleri otomatik olarak izleyin.`,deployments:`Dağıtımlar`,services:`Hizmetler`,settings:`Ayarlar`,bands:{needs:`İlgi Gerekiyor`,watching:`İzleniyor`,awaiting:`Bekliyor`,verified:`Doğrulandı`},scopes:{mine:`Bana Ait`,all:`Ekip`},changeFilters:`Değişiklik filtreleri`,loadingRollouts:`Yayınlamalar yükleniyor`,loadingBand:e=>`${e} yükleniyor`,bandRegion:e=>`${e} yayınlamaları`,couldNotLoadChanges:`Değişiklikler yüklenemedi.`,couldNotLoadBand:`Bu değişiklikler yüklenemedi.`,staleNotice:`En son değişiklikler yüklenemedi.`,retry:`Tekrar Dene`,noRollouts:`Yayınlama yok`,statuses:{pending:`Bekliyor`,deploying:`Dağıtılıyor`,monitoring:`İzleniyor`,verified:`Doğrulandı`,failed:`Dağıtım başarısız`,issue:`Sorunlar bulundu`,"issue-crit":`Kritik sorunlar bulundu`},finishSetup:`Kurulumu tamamla`,finishSetupTitle:`Yayınlamaları açtınız, ancak henüz dağıtımlarınızı izlemiyor.`,finishSetupBody:e=>`Kurulumu birkaç dakika içinde tamamlayın; ${e} her yayınlamayı sorunlara karşı kontrol etmeye başlasın.`,howToSendDeploymentEvents:`Dağıtım olayları nasıl gönderilir`,elapsedSeconds:e=>`${e}sn`,elapsedMinutes:e=>`${e}dk`,yesterday:`Dün`,stampTitle:({created:e,updated:t})=>[e===null?null:`Oluşturulma: ${e}`,t===null?null:`Son güncelleme: ${t}`].filter(e=>e!==null).join(` \\u00B7 `)'),
+
+    # === Yüksek Görünürlüklü Molten Düz JSX Metinleri (3.35.4) ===
+    ('`Marketplace Settings`', '`Pazaryeri Ayarları`'),
+    ('`Confirm Plugin Removal`', '`Eklenti Kaldırmayı Onayla`'),
+    ('`Command palette`', '`Komut paleti`'),
+    ('`Type a message...`', '`Bir mesaj yazın...`'),
+    ('{label:`Checking for Updates...`,enabled:!1}', '{label:`Güncellemeler Denetleniyor...`,enabled:!1}'),
+    ('{label:`Downloading Update...`,enabled:!1}', '{label:`Güncelleştirme İndiriliyor...`,enabled:!1}'),
+    ('{label:`Installing Update...`,enabled:!1}', '{label:`Güncelleştirme Yükleniyor...`,enabled:!1}'),
+    ('`Request Denied`', '`İstek Reddedildi`'),
+    ('`Request Again`', '`Tekrar İstek Gönder`'),
+    ('`Try Again`', '`Tekrar Dene`'),
+    ('`Connect Again`', '`Tekrar Bağlan`'),
+    ('`Use Another Workspace`', '`Başka Bir Çalışma Alanı Kullan`'),
+    ('`Remove from Slack`', '`Slack\'ten Kaldır`'),
+    ('`Cancel Request`', '`İsteği İptal Et`'),
+    ('`Forget App`', '`Uygulamayı Unut`'),
+    ('`All Reviews`', '`Tüm İncelemeler`'),
+    ('`Bugbot is Disabled`', '`Bugbot Devre Dışı`'),
+    ('`Upgrade to unlock Bugbot`', '`Bugbot\'un kilidini açmak için yükseltin`'),
+    ('`Configure Webhooks`', '`Web Kancalarını Yapılandır`'),
+    ('`Update Automation Access?`', '`Otomasyon Erişimi Güncellensin mi?`'),
+    ('`Dashboard only`', '`Yalnızca pano`'),
+    ('`Code + dashboard`', '`Kod + pano`'),
+    ('`Open Pull Request`', '`Çekme İsteğini (PR) Aç`'),
+    ('`Comment on Pull Request`', '`Çekme İsteğine Yorum Yap`'),
+    ('`Request Reviewers`', '`İnceleyici İste`'),
+    ('`Send to Slack`', '`Slack\'e Gönder`'),
+    ('`Request limit increase`', '`Limit artışı iste`'),
+    ('`Change owner`', '`Sahibi değiştir`'),
+    ('`Security Review`', '`Güvenlik İncelemesi`'),
+    ('`Vulnerability Remediation`', '`Güvenlik Açığı Giderme`'),
+    ('`Restack`', '`Yeniden Yığ`'),
+    ('`Update Stack`', '`Yığını Güncelle`'),
+    ('`Update Branch`', '`Dalı Güncelle`'),
 ]
 
 
@@ -676,13 +763,10 @@ MOLTEN_GUARDED_REGEX_REPS = [
     ("Automation filters",
      re.compile(r'pageShell:\{title:`(?:Automations|Otomasyonlar)`,filters:`Automation filters`\}'),
      r'pageShell:{title:`Otomasyonlar`,filters:`Otomasyon filtreleri`}'),
-    # view-CCIWbl6i Özelleştir & Pazar Yeri fallback alanları
-    ("searchTab",
-     re.compile(r'searchTab:\(\{tab:([a-zA-Z0-9_$]+),target:([a-zA-Z0-9_$]+)\}\)=>`Search \$\{\1\} for \$\{\2\}\.\.\.`'),
-     r'searchTab:({tab:\1,target:\2})=>`${\2} için ${\1} ara...`'),
-    ("searchTargetWorkspaces",
-     re.compile(r'searchTargetWorkspaces:([a-zA-Z0-9_$]+)=>`\$\{\1\} Workspaces`'),
-     r'searchTargetWorkspaces:\1=>`${\1} Çalışma Alanı`'),
+    # view-CCIWbl6i / startup-packages Özelleştir & Pazar Yeri fallback alanları
+    (" Workspaces`",
+     re.compile(r'\b(workspaceCount|searchTargetWorkspaces):([a-zA-Z0-9_$]+)=>`\$\{\2\} Workspaces`'),
+     r'\1:\2=>`${\2} Çalışma Alanı`'),
     ("browseMarketplaceButton",
      re.compile(r'browseMarketplaceButton:([a-zA-Z0-9_$]+)=>\(0,([a-zA-Z0-9_$]+)\.jsxs\)\(\2\.Fragment,\{children:\[`Browse`,\1\(` Marketplace`\)\]\}\)'),
      r'browseMarketplaceButton:\1=>(0,\2.jsxs)(\2.Fragment,{children:[\1(`Pazar Yerine `),`Göz At`]})'),
@@ -715,8 +799,18 @@ MOLTEN_GUARDED_REGEX_REPS = [
          + (',openInEditor:`Düzenleyicide Aç`' if m.group(4) else '')
      )),
     ("authenticate:",
-     re.compile(r'authenticate:`Authenticate`,connected:`Connected`,viewMore:([a-zA-Z0-9_$]+)=>`View \$\{\1\} More`,back:`Back`'),
-     r'authenticate:`Kimlik Doğrula`,connected:`Bağlı`,viewMore:\1=>`${\1} Tane Daha Gör`,back:`Geri`'),
+     re.compile(
+         r'authenticate:`Authenticate`,connected:`Connected`'
+         r'(?:,viewMore:([a-zA-Z0-9_$]+)=>`View \$\{\1\} More`)?'
+         r',back:`Back`'
+         r'(?:,plugin:`Plugin`,version:`Version`)?'
+     ),
+     lambda m: (
+         'authenticate:`Kimlik Doğrula`,connected:`Bağlı`'
+         + (f',viewMore:{m.group(1)}=>`${{{m.group(1)}}} Tane Daha Gör`' if m.group(1) else '')
+         + ',back:`Geri`'
+         + (',plugin:`Eklenti`,version:`Sürüm`' if ',plugin:`Plugin`,version:`Version`' in m.group(0) else '')
+     )),
 ]
 MOLTEN_REGEX_REPS = [(pat, rep) for _, pat, rep in MOLTEN_GUARDED_REGEX_REPS]
 
@@ -880,7 +974,7 @@ def _load_unified_en_tr_dict():
             continue
         try:
             s = io.open(p, encoding="utf-8").read()
-            for m in re.finditer(r'\b(label|title|placeholder|tooltip|description|heading|header|subtitle|children|"aria-label"|ariaLabel):"([^"\\`\$\n\r]{2,200})"\'\s*,\s*\'\1:"([^"\\`\$\n\r]{2,200})"', s):
+            for m in re.finditer(r'\(\s*\'\b(label|title|placeholder|tooltip|description|heading|header|subtitle|children|"aria-label"|ariaLabel):"([^"\\`\$\n\r]{2,200})"\'\s*,\s*\'\1:"([^"\\`\$\n\r]{2,200})"\'', s):
                 a, b = m.group(2), m.group(3)
                 if _is_valid_en_tr_pair(a, b):
                     en_to_tr.setdefault(a, b)
@@ -902,12 +996,15 @@ _ASSIGN_SKIP_BEFORE_RE = re.compile(
     r'(?:throw\s+new\s+[A-Za-z0-9_$]*Error\s*\(|new\s+[A-Za-z0-9_$]*Error\s*\(|\bcase\s+|===|!==|\.get\s*\(|\.has\s*\(|\.set\s*\()\s*$'
 )
 _ASSIGN_SKIP_AFTER_RE = re.compile(r'^\s*(?:===|!==)')
+_ASSIGN_COLON_ID_BEFORE_RE = re.compile(r'(?:^|[,{\s])id\s*$')
 
 
 def _should_skip_assign(content, m, val):
     if val in _PROTECTED_ASSIGN_VALUES or not _is_safe_assign_key(val):
         return True
     before = content[max(0, m.start() - 48):m.start()]
+    if m.group(1) == ":" and _ASSIGN_COLON_ID_BEFORE_RE.search(before):
+        return True
     if _ASSIGN_SKIP_BEFORE_RE.search(before):
         return True
     after = content[m.end():min(len(content), m.end() + 8)]
@@ -1076,6 +1173,8 @@ def _load_backtick_prop_dict():
             for k, v in data.items():
                 prop, old = k.split("\t", 1)
                 if any(c in old or c in v for c in ["`", "$", "\\", "\n", "\r"]):
+                    continue
+                if old.rstrip(".") == v.rstrip("."):
                     continue
                 p_key = '"aria-label"' if prop == "aria-label" else prop
                 bt_dict[(p_key, old)] = v
@@ -1497,6 +1596,109 @@ _KIT_LOCALES_MAP_RE = re.compile(
 _HOST_LOCALES_MAP_RE = re.compile(
     r'([a-zA-Z0-9_$]+=\{(?:[^{}]*?require\(([a-zA-Z0-9_$]+)\.default\.join\(__dirname,"locales","[^"]+\.cjs"\)\)[^{}]*?)\})'
 )
+_BOARD_NOTICES_MAP_RE = re.compile(
+    r'(new Map\(\[\[`en`,\(\)=>([a-zA-Z0-9_$]+)\(\(\)=>import\([`\'"](\./en-[a-zA-Z0-9_-]+\.js)[`\'"]\),\[\],import\.meta\.url\)\](?:,\[[`\'"][a-zA-Z-]+[`\'"],\(\)=>[a-zA-Z0-9_$]+\(\(\)=>import\([`\'"]\./[^`\'"]+\.js[`\'"]\),\[\],import\.meta\.url\)\])*\]\))'
+)
+
+_BOARD_NOTICES_TR_MAP = {
+    "Board tools": "Pano araçları",
+    "Tool options": "Araç seçenekleri",
+    "Selection style": "Seçim stili",
+    "More tools": "Diğer araçlar",
+    "Select": "Seç",
+    "Hand": "El",
+    "Or hold Space": "Veya Boşluk tuşunu basılı tutun",
+    "Comment": "Yorum",
+    "Click anything on the board and tell the agent what to change": "Panodaki herhangi bir öğeye tıklayın ve ajana neyi değiştireceğini söyleyin",
+    "Pen": "Kalem",
+    "Highlighter": "Fosforlu kalem",
+    "Eraser": "Silgi",
+    "Shape": "Şekil",
+    "R for a rectangle, O for an ellipse": "Dikdörtgen için R, elips için O",
+    "Sticky note": "Yapışkan not",
+    "Text": "Metin",
+    "Connector": "Bağlayıcı",
+    "Insert image": "Görsel ekle",
+    "Zoom in": "Yakınlaştır",
+    "Zoom out": "Uzaklaştır",
+    "Zoom level": "Yakınlaştırma düzeyi",
+    "Zoom to fit": "Sığdırmak için yakınlaştır",
+    "Zoom to 100%": "%100 yakınlaştır",
+    "Go to {title}": "{title} öğesine git",
+    "Go to {count} new items": "{count} yeni öğeye git",
+    "Black": "Siyah",
+    "Gray": "Gri",
+    "Red": "Kırmızı",
+    "Orange": "Turuncu",
+    "Yellow": "Sarı",
+    "Green": "Yeşil",
+    "Blue": "Mavi",
+    "Violet": "Mor",
+    "Rectangle": "Dikdörtgen",
+    "Ellipse": "Elips",
+    "Diamond": "Eşkenar Dörtgen",
+    "Triangle": "Üçgen",
+    "Straight": "Düz",
+    "Elbow": "Dirsekli",
+    "Curved": "Eğri",
+    "Arrowhead": "Ok başı",
+    "S": "S",
+    "Small": "Küçük",
+    "M": "M",
+    "Medium": "Orta",
+    "L": "L",
+    "Large": "Büyük",
+    "XL": "XL",
+    "Extra large": "Çok büyük",
+    "Color": "Renk",
+    "Size": "Boyut",
+    "Stroke": "Çizgi",
+    "Route": "Yol",
+    "Align": "Hizala",
+    "Draw": "Serbest",
+    "Solid": "Düz",
+    "Dashed": "Kesikli",
+    "Dotted": "Noktalı",
+    "Align left": "Sola hizala",
+    "Align center": "Ortaya hizala",
+    "Align right": "Sağa hizala",
+    "Align top": "Üste hizala",
+    "Align middle": "Dikey ortala",
+    "Align bottom": "Alta hizala",
+    "Distribute horizontally": "Yatay dağıt",
+    "Distribute vertically": "Dikey dağıt",
+    "Keyboard shortcuts": "Klavye kısayolları",
+    "Close": "Kapat",
+    "Tools": "Araçlar",
+    "View": "Görünüm",
+    "Edit": "Düzenle",
+    "Arrange": "Yerleştir",
+    "Zoom to selection": "Seçime yakınlaştır",
+    "Pan (hold and drag)": "Kaydır (basılı tutup sürükleyin)",
+    "Go to the next new change": "Sonraki yeni değişikliğe git",
+    "Show shortcuts": "Kısayolları göster",
+    "Undo": "Geri al",
+    "Redo": "Yinele",
+    "Select all": "Tümünü seç",
+    "Deselect, or leave a frame": "Seçimi kaldır veya çerçeveden çık",
+    "Edit text": "Metni düzenle",
+    "Duplicate": "Çoğalt",
+    "Delete": "Sil",
+    "Cut": "Kes",
+    "Copy": "Kopyala",
+    "Paste": "Yapıştır",
+    "Copy as PNG": "PNG olarak kopyala",
+    "Nudge": "Hafifçe kaydır",
+    "Nudge further": "Daha fazla kaydır",
+    "Bring forward": "Öne getir",
+    "Send backward": "Arkaya gönder",
+    "Bring to front": "En öne getir",
+    "Send to back": "En arkaya gönder",
+    "Board actions": "Pano eylemleri",
+    "Download as PNG": "PNG olarak indir",
+    "Download HTML": "HTML olarak indir",
+}
+_BOARD_VAL_BT_RE = re.compile(r':`([^`\\\n\r]+)`')
 
 
 def _resolve_molten_dist(app_or_dist):
@@ -1632,6 +1834,48 @@ def patch_molten_locales(app_dir=DEFAULT_MOLTEN_APP, source_dir=None):
             total_ops += 1
             print("[molten/electron-main/host.cjs] 'tr' katalog kaydi eklendi.")
 
+    # 4) renderer/assets/board-notices-*.js + tr-board-notices.js
+    if os.path.isdir(assets_dir):
+        for bn_p in sorted(glob.glob(os.path.join(assets_dir, "board-notices-*.js"))):
+            s = io.open(bn_p, encoding="utf-8").read()
+            m_bn = _BOARD_NOTICES_MAP_RE.search(s)
+            en_rel = m_bn.group(3) if m_bn else None
+            en_p = os.path.join(assets_dir, en_rel.lstrip("./")) if en_rel else None
+            if not en_p or not os.path.exists(en_p):
+                en_cands = sorted(glob.glob(os.path.join(assets_dir, "en-*.js")))
+                en_p = en_cands[0] if en_cands else None
+            if en_p and os.path.exists(en_p):
+                en_txt = io.open(en_p, encoding="utf-8").read()
+                tr_ops = [0]
+
+                def _repl_board_val(m):
+                    val = m.group(1)
+                    tr_v = _BOARD_NOTICES_TR_MAP.get(val)
+                    if tr_v and tr_v != val:
+                        tr_ops[0] += 1
+                        return f":`{tr_v}`"
+                    return m.group(0)
+
+                tr_txt = _BOARD_VAL_BT_RE.sub(_repl_board_val, en_txt)
+                tr_bn_p = os.path.join(assets_dir, "tr-board-notices.js")
+                old_tr_bn = io.open(tr_bn_p, encoding="utf-8").read() if os.path.exists(tr_bn_p) else None
+                if old_tr_bn != tr_txt:
+                    with io.open(tr_bn_p, "w", encoding="utf-8", newline="") as f:
+                        f.write(tr_txt)
+                    changed_files += 1
+                    total_ops += max(1, tr_ops[0])
+                    print(f"[molten/assets/tr-board-notices.js] {tr_ops[0]} pano metni ile olusturuldu.")
+            if m_bn and "./tr-board-notices.js" not in m_bn.group(1):
+                loader_fn = m_bn.group(2)
+                block = m_bn.group(1)
+                new_block = block[:-2] + f",[`tr`,()=>{loader_fn}(()=>import(`./tr-board-notices.js`),[],import.meta.url)]])"
+                s2 = s[:m_bn.start(1)] + new_block + s[m_bn.end(1):]
+                with io.open(bn_p, "w", encoding="utf-8", newline="") as f:
+                    f.write(s2)
+                changed_files += 1
+                total_ops += 1
+                print(f"[molten/{os.path.basename(bn_p)}] board-notices 'tr' kaydi eklendi.")
+
     return changed_files, total_ops
 
 
@@ -1641,6 +1885,12 @@ _SKIP_ASSET_PREFIXES = (
     "icons-",
     "_molten_emoji-catalog-json-",
     "rolldown-runtime-",
+    "tr-board-notices",
+)
+
+
+_BOARD_LANG_BUNDLE_RE = re.compile(
+    r'^(?:en|de|es|fr|ja|ko|pt|pt-pt|sv|zh-cn)-[a-zA-Z0-9_-]{6,12}\.js$'
 )
 
 
@@ -1649,6 +1899,7 @@ def _should_skip_molten_asset(fname):
         not fname.endswith(".js")
         or fname.startswith(_SKIP_ASSET_PREFIXES)
         or bool(LOCALE_BUNDLE_RE.match(fname))
+        or bool(_BOARD_LANG_BUNDLE_RE.match(fname))
     )
 
 
